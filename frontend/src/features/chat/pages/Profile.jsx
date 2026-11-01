@@ -3,7 +3,7 @@ import { useNavigate } from "react-router";
 import { useAuth } from "../../auth/hooks/useAuth";
 import LogoIcon from "../shared/LogoIcon";
 import ThemeToggle from "../components/ui/ThemeToggle";
-import "./profile.css";
+import "../styles/profile.css";
 
 const Profile = () => {
   const user = useSelector((state) => state.auth.user);
