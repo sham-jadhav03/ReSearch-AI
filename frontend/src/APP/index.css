@@ -1,40 +1,56 @@
 @import "tailwindcss";
 
-/* ============================================
-   DESIGN TOKENS — Dark Theme Migration Phase 1
-   Centralized token definitions for consistent styling.
-   Generated utilities: bg-app, bg-sidebar, bg-surface-primary, etc.
-   CSS variables available: var(--color-bg-app), var(--color-text-primary), etc.
-   ============================================ */
-
 @theme {
-  /* Backgrounds */
-  --color-bg-app: #090909;           /* App background */
-  --color-bg-sidebar: #0f0f0f;       /* Sidebar background */
-  --color-surface-primary: #141414;  /* Primary surface (header, etc.) */
-  --color-surface-secondary: #1c1c1c; /* Secondary surface */
-  --color-surface-elevated: #222222; /* Elevated surfaces (modals, etc.) */
-
-  /* Text */
-  --color-text-primary: #f5f5f5;     /* Primary text */
-  --color-text-secondary: #a1a1aa;   /* Secondary/muted text */
-  --color-text-muted: #737373;       /* Muted text for less emphasis */
-
-  /* Borders */
-  --color-border-default: #303030;   /* Default border color */
-  --color-border-strong: #404040;     /* Strong border for separation */
-
-  /* Buttons */
-  --color-primary: #f5f5f5;           /* Primary button background */
-  --color-primary-fg: #0a0a0a;       /* Primary button text (foreground on primary) */
-
-  /* Code */
-  --color-code-bg: #101010;          /* Code block background */
+  --color-bg-app: #101512;
+  --color-bg-sidebar: #121915;
+  --color-surface-primary: #171f1a;
+  --color-surface-secondary: #202a23;
+  --color-surface-elevated: #29362d;
+  --color-text-primary: #edf2eb;
+  --color-text-secondary: #a9b5aa;
+  --color-text-muted: #77857a;
+  --color-border-default: #2a362e;
+  --color-border-strong: #3b4a40;
+  --color-primary: #bdd9bf;
+  --color-primary-fg: #1b3022;
+  --color-code-bg: #121a15;
+  --color-accent-soft: #25372a;
+  --color-accent-warm: #d3b88a;
+  --color-danger: #d57f76;
 }
 
-/* ============================================
-   GLOBAL STYLES
-   ============================================ */
+:root {
+  color-scheme: dark;
+  --color-accent-soft: #25372a;
+  --color-accent-warm: #d3b88a;
+  --color-danger: #d57f76;
+  --color-shadow: rgb(0 0 0 / 24%);
+  --color-overlay: rgb(6 10 7 / 70%);
+  --font-body: "Inter", "Segoe UI", sans-serif;
+  --font-display: "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Georgia, serif;
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+  --color-bg-app: #f4f6f1;
+  --color-bg-sidebar: #edf1e9;
+  --color-surface-primary: #fbfcf9;
+  --color-surface-secondary: #e9eee6;
+  --color-surface-elevated: #ffffff;
+  --color-text-primary: #202a23;
+  --color-text-secondary: #5e6b60;
+  --color-text-muted: #7d897f;
+  --color-border-default: #dce3da;
+  --color-border-strong: #c5d0c5;
+  --color-primary: #345b3e;
+  --color-primary-fg: #ffffff;
+  --color-code-bg: #edf1eb;
+  --color-accent-soft: #e5eee4;
+  --color-accent-warm: #8c6936;
+  --color-danger: #b64e45;
+  --color-shadow: rgb(31 48 35 / 10%);
+  --color-overlay: rgb(27 37 29 / 45%);
+}
 
 html,
 body,
@@ -42,22 +58,66 @@ body,
   min-height: 100%;
   background-color: var(--color-bg-app);
   color: var(--color-text-primary);
+  font-family: var(--font-body);
 }
 
 body {
   min-height: 100vh;
+  margin: 0;
+  transition: background-color 180ms ease, color 180ms ease;
 }
 
 #root {
   min-height: 100vh;
 }
 
-.messages::-webkit-scrollbar {
-    display: none;
+button,
+a,
+input,
+textarea {
+  -webkit-tap-highlight-color: transparent;
 }
 
-.chat{
-    font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Open Sans', 'Helvetica Neue', sans-serif;
+button {
+  font: inherit;
+}
+
+::selection {
+  background: color-mix(in srgb, var(--color-primary) 38%, transparent);
+  color: var(--color-text-primary);
+}
+
+.theme-toggle {
+  display: inline-flex;
+  width: 38px;
+  height: 38px;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--color-border-default);
+  border-radius: 12px;
+  background: var(--color-surface-primary);
+  color: var(--color-text-secondary);
+  cursor: pointer;
+  transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease;
+}
+
+.theme-toggle:hover {
+  border-color: var(--color-border-strong);
+  background: var(--color-surface-secondary);
+  color: var(--color-text-primary);
+}
+
+.theme-toggle:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+.messages::-webkit-scrollbar {
+  display: none;
+}
+
+.chat {
+  font-family: var(--font-body);
 }
 
 @keyframes fadeInUp {
@@ -73,4 +133,15 @@ body {
 
 .animate-fadeInUp {
   animation: fadeInUp 0.35s ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }

@@ -47,16 +47,16 @@ const AITypingIndicator = ({ isActive }) => {
 
   return (
     <div className="flex items-center gap-2 text-xs text-text-muted animate-fadeInUp">
-      <div className="w-6 h-6 rounded-full bg-[#10a37f]/20 flex items-center justify-center">
-        <i className="ri-robot-line text-[#10a37f] text-xs" />
+    <div className="w-6 h-6 rounded-full bg-accent-soft flex items-center justify-center">
+      <i className="ri-search-eye-line text-text-secondary text-xs" />
       </div>
       <div className="flex items-center gap-1">
-        <span>AI is typing</span>
+      <span>Preparing your research</span>
         <div className="flex gap-0.5 ml-1">
           {[0, 150, 300].map((delay, i) => (
             <span
               key={i}
-              className="w-1 h-1 rounded-full bg-[#10a37f]/50 animate-bounce"
+              className="w-1 h-1 rounded-full bg-primary/60 animate-bounce"
               style={{ animationDelay: `${delay}ms` }}
             />
           ))}
@@ -173,7 +173,7 @@ const ChatInput = (props) => {
 
     return (
         <>
-            <div className="max-w-3xl mx-auto relative">
+            <div className="max-w-3xl mx-auto relative research-composer-inner">
                 {/* Character count and status */}
                 {showCharacterCount && charCount > 0 && (
                     <div className="mb-2 flex items-center justify-between px-1">
@@ -187,7 +187,7 @@ const ChatInput = (props) => {
                 )}
 
                 {/* Input container */}
-                <div className={`flex items-end gap-3 rounded-2xl border bg-surface-primary px-4 py-3 shadow-lg shadow-black/10 transition-all duration-200
+                <div className={`research-input-shell flex items-end gap-3 rounded-2xl border bg-surface-primary px-4 py-3 transition-all duration-200
                     ${isOverLimit ? 'border-red-500/50 bg-red-500/5' : isFocused ? 'border-border-strong shadow-[0_0_0_3px_rgba(245,245,245,0.06)]' : 'border-border-default hover:border-border-strong'}
                     ${isLoading ? 'cursor-not-allowed opacity-75' : ''}
                 `}>
@@ -212,7 +212,7 @@ const ChatInput = (props) => {
                                     handleSubmitWithCleanup(e);
                                 }
                             }}
-                            placeholder="Ask anything..."
+                            placeholder="Ask a question, explore an idea, or compare sources…"
                             rows={1}
                             className="min-h-10 max-h-30 w-full flex-1 resize-none self-center bg-transparent py-2 text-[14px] leading-relaxed text-text-primary outline-none placeholder:text-text-muted disabled:cursor-not-allowed disabled:opacity-50"
                             disabled={isLoading}
@@ -231,7 +231,7 @@ const ChatInput = (props) => {
                         disabled={!canSend}
                         aria-label={canSend ? "Send message" : "Enter a prompt to send"}
                         title={canSend ? "Send message" : "Enter a prompt to send"}
-                        className={`flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center self-end rounded-full transition-all duration-200 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-text-primary focus-visible:ring-offset-2 focus-visible:ring-offset-surface-primary ${
+                        className={`research-send-button flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center self-end rounded-full transition-all duration-200 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-text-primary focus-visible:ring-offset-2 focus-visible:ring-offset-surface-primary ${
                             canSend
                                 ? "bg-primary text-primary-fg hover:scale-105 hover:bg-text-secondary"
                                 : "cursor-not-allowed bg-surface-elevated text-text-muted"
@@ -244,7 +244,7 @@ const ChatInput = (props) => {
                 {/* Status bar */}
                 <div className="mt-2 flex min-h-5 items-center justify-between gap-3 px-1">
                     {/* Keyboard shortcuts hint */}
-                    <div className="flex items-center gap-1.5 text-[10px] text-text-muted">
+                    <div className="flex items-center gap-1.5 text-[11px] text-text-muted">
                         <kbd className="rounded border border-border-default bg-surface-primary px-1.5 py-0.5 font-mono text-text-secondary">Enter</kbd>
                         <span>to send</span>
                         <span className="mx-0.5 text-border-strong">·</span>
@@ -257,7 +257,7 @@ const ChatInput = (props) => {
                     {/* Character count */}
                     <div className="ml-auto hidden items-center gap-1.5 text-[10px] text-text-muted md:flex">
                         <i className="ri-global-line" aria-hidden="true" />
-                        <span>Web research</span>
+                        <span>Search-backed responses</span>
                         {showCharacterCount && (
                             <>
                                 <span className="text-border-strong">·</span>

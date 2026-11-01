@@ -92,15 +92,13 @@ const StreamingBubble = ({ streamingParts, isStreaming, elapsedTime }) => {
 
   return (
     <div className="flex justify-start mb-2 relative">
-      <div className="mr-4 mt-0.5 flex h-8 w-8 shrink-0 self-start items-center justify-center rounded-lg border border-border-strong bg-primary">
+      <div className="research-message__mark mr-4 mt-0.5 flex h-8 w-8 shrink-0 self-start items-center justify-center rounded-lg">
         <LogoIcon size={16} color="var(--color-primary-fg)" />
       </div>
 
       <div className="flex flex-col max-w-[85%] relative">
         {/* Main bubble content */}
-        <div
-          className="rounded-lg border border-border-default bg-transparent px-5 py-4 text-[16px] leading-relaxed text-text-primary"
-        >
+        <div className="research-message__body research-stream-body">
           {/* Display tool calls — unchanged UI */}
           {processed?.toolParts?.map((part, index) => (
             <ToolCallDisplay

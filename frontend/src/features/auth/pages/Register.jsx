@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { useAuth } from "../hooks/useAuth";
 import { useSelector } from "react-redux";
+import AuthLayout from "../components/AuthLayout";
 
 const Register = () => {
   const [username, setUsername] = useState("");
@@ -34,57 +35,45 @@ const Register = () => {
 
   if (registered) {
     return (
-      <section className="min-h-screen bg-app px-4 py-10 text-text-primary sm:px-6 lg:px-8">
-        <div className="mx-auto flex min-h-[85vh] w-full max-w-5xl items-center justify-center">
-          <div className="w-full max-w-md rounded-lg border border-border-default bg-surface-primary p-6 text-center shadow-2xl shadow-black/30 sm:p-8">
-            <div className="mx-auto mb-6 flex h-16 w-16 items-center justify-center rounded-lg border border-border-strong bg-surface-secondary">
-              <i className="ri-mail-send-line text-3xl text-text-primary" />
-            </div>
-            <h1 className="text-3xl font-bold text-text-primary">Check your inbox</h1>
-            <p className="mt-3 text-sm leading-relaxed text-text-secondary">
+      <AuthLayout
+        eyebrow="One last step"
+        title="Check your inbox."
+        description="Confirm your email address to activate your ResearchAI account."
+      >
+            <div className="auth-confirmation">
+              <div className="auth-confirmation__icon"><i className="ri-mail-send-line" /></div>
+              <p>
               We sent a verification link to{" "}
-              <span className="font-medium text-text-primary">{email}</span>.
+              <strong>{email}</strong>.
               Open it to activate your account — then log in.
-            </p>
-            <p className="mt-4 text-xs text-text-muted">
+              </p>
+            <p>
               The link expires in 1 hour. If it doesn&apos;t arrive, you can
               request a new one from the login page.
             </p>
-            <Link
-              to="/login"
-              className="mt-8 inline-block w-full rounded-lg bg-primary px-4 py-3 font-semibold text-primary-fg transition hover:bg-text-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-text-primary focus-visible:ring-offset-2 focus-visible:ring-offset-surface-primary"
-            >
-              Go to Login
+            <Link to="/login" className="auth-form__submit mt-6">
+              Go to login <i className="ri-arrow-right-line" aria-hidden="true" />
             </Link>
-          </div>
-        </div>
-      </section>
+            </div>
+      </AuthLayout>
     );
   }
 
   return (
-    <>
-      <section className="min-h-screen bg-app px-4 py-10 text-text-primary sm:px-6 lg:px-8">
-        <div className="mx-auto flex min-h-[85vh] w-full max-w-5xl items-center justify-center">
-          <div className="w-full max-w-md rounded-lg border border-border-default bg-surface-primary p-6 shadow-2xl shadow-black/30 sm:p-8">
-            <h1 className="text-3xl font-bold text-text-primary">
-              Create Account
-            </h1>
-
-            <p className="mt-2 text-sm text-text-secondary">
-              Register with your username, email, and password.
-            </p>
-
-            <form onSubmit={handleSubmit} className="mt-8 space-y-5">
+      <AuthLayout
+        eyebrow="Join the research desk"
+        title="Make room for curiosity."
+        description="Create an account to keep your research and conversations together."
+      >
+            <form onSubmit={handleSubmit} className="auth-form">
               {error && (
-                <p role="alert" className="rounded-lg border border-red-800 bg-red-950/50 px-4 py-3 text-sm text-red-200">
+                <p role="alert" className="auth-alert">
                   {error}
                 </p>
               )}
-              <div>
+              <div className="auth-form__field">
                 <label
                   htmlFor="username"
-                  className="mb-2 block text-sm font-medium text-text-secondary"
                 >
                   Username
                 </label>
@@ -97,13 +86,11 @@ const Register = () => {
                   }}
                   placeholder="Choose your username"
                   required
-                  className="w-full rounded-lg border border-border-default bg-app px-4 py-3 text-text-primary outline-none transition placeholder:text-text-muted focus:border-text-secondary focus:ring-2 focus:ring-text-secondary/30"
                 />
               </div>
-              <div>
+              <div className="auth-form__field">
                 <label
                   htmlFor="email"
-                  className="mb-2 block text-sm font-medium text-text-secondary"
                 >
                   Email
                 </label>
@@ -116,14 +103,12 @@ const Register = () => {
                   }}
                   placeholder="Enter your email address"
                   required
-                  className="w-full rounded-lg border border-border-default bg-app px-4 py-3 text-text-primary outline-none transition placeholder:text-text-muted focus:border-text-secondary focus:ring-2 focus:ring-text-secondary/30"
                 />
               </div>
 
-              <div>
+              <div className="auth-form__field">
                 <label
                   htmlFor="password"
-                  className="mb-2 block text-sm font-medium text-text-secondary"
                 >
                   Password
                 </label>
@@ -136,31 +121,25 @@ const Register = () => {
                     setPassword(e.target.value);
                   }}
                   required
-                  className="w-full rounded-lg border border-border-default bg-app px-4 py-3 text-text-primary outline-none transition placeholder:text-text-muted focus:border-text-secondary focus:ring-2 focus:ring-text-secondary/30"
                 />
               </div>
 
               <button
                 type="submit"
                 disabled={loading}
-                className="w-full cursor-pointer rounded-lg bg-primary px-4 py-3 font-semibold text-primary-fg transition hover:bg-text-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-text-primary focus-visible:ring-offset-2 focus-visible:ring-offset-surface-primary disabled:cursor-not-allowed disabled:opacity-60"
+                className="auth-form__submit"
               >
-                {loading ? "Creating account..." : "Register"}
+                {loading ? "Creating account..." : "Create account"}
+                {!loading && <i className="ri-arrow-right-line" aria-hidden="true" />}
               </button>
             </form>
-            <p className="mt-6 text-center text-sm text-text-secondary">
+            <p className="auth-switch">
               Already have an account?{" "}
-              <Link
-                to="/login"
-                className="font-semibold text-text-primary underline underline-offset-4 transition hover:text-text-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-text-primary"
-              >
+              <Link to="/login">
                 Login
               </Link>
             </p>
-          </div>
-        </div>
-      </section>
-    </>
+      </AuthLayout>
   );
 };
 

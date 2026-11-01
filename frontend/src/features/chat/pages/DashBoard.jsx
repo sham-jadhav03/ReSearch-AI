@@ -1,6 +1,5 @@
-import { useEffect, useRef, useState, useMemo } from "react";
+import { useCallback, useEffect, useRef, useState, useMemo } from "react";
 import { useNavigate } from "react-router";
-import "remixicon/fonts/remixicon.css";
 import { useChat } from "../hooks/useChat";
 import { useDispatch, useSelector } from "react-redux";
 import { setCurrentChatId, setError } from "../state/chat.slices";
@@ -12,6 +11,7 @@ import { SUGGESTIONS } from "../shared/global";
 import MessageList from "../components/MessageList";
 import ThinkingIndicator from "../components/ThinkingIndicator";
 import StreamingBubble from "../components/StreamingBubble";
+import "../styles/research-workspace.css";
 
 const DashBoard = () => {
   const chat = useChat();
@@ -21,6 +21,13 @@ const DashBoard = () => {
 
   const [chatInput, setChatInput] = useState("");
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
+  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(() => {
+    try {
+      return localStorage.getItem("research-ai-sidebar-collapsed") === "true";
+    } catch {
+      return false;
+    }
+  });
   const [elapsedTime, setElapsedTime] = useState(0);
   const messageEndRef = useRef(null);
   const scrollContainerRef = useRef(null);
@@ -105,8 +112,33 @@ const DashBoard = () => {
     chat.handleDeleteChat(chatId);
   };
 
-  const startNewChat = () => {
+  const startNewChat = useCallback(() => {
     dispatch(setCurrentChatId(null));
+    setIsMobileSidebarOpen(false);
+    textAreaRef.current?.focus();
+  }, [dispatch]);
+
+  useEffect(() => {
+    const handleNewResearchShortcut = (event) => {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
+        event.preventDefault();
+        startNewChat();
+      }
+    };
+    document.addEventListener("keydown", handleNewResearchShortcut);
+    return () => document.removeEventListener("keydown", handleNewResearchShortcut);
+  }, [startNewChat]);
+
+  const toggleSidebar = () => {
+    setIsSidebarCollapsed((current) => {
+      const next = !current;
+      try {
+        localStorage.setItem("research-ai-sidebar-collapsed", String(next));
+      } catch {
+        // Keep the selected layout for this session when storage is unavailable.
+      }
+      return next;
+    });
   };
 
   const handleDismissError = () => {
@@ -128,8 +160,7 @@ const DashBoard = () => {
     !isLoadingCurrentChat;
 
   return (
-    <main className="flex h-screen w-full overflow-hidden bg-app text-text-primary">
-      {/* Sidebar*/}
+    <main className="research-workspace">
       <Sidebar
         deleteChat={deleteChat}
         startNewChat={startNewChat}
@@ -140,24 +171,30 @@ const DashBoard = () => {
         deletingChatId={deletingChatId}
         isMobileOpen={isMobileSidebarOpen}
         onClose={() => setIsMobileSidebarOpen(false)}
+        collapsed={isSidebarCollapsed}
+        onToggleCollapsed={toggleSidebar}
       />
 
-      {/* Main Chat Area */}
-      <section className="flex h-full min-w-0 flex-1 flex-col overflow-hidden bg-app">
-        {/* Header */}
-        <div className="flex items-center gap-2.5 px-6 py-4 border-b border-border-default bg-surface-primary shrink-0">
+      <section className="research-main">
+        <header className="research-topbar">
           <button
+            type="button"
             onClick={() => setIsMobileSidebarOpen(true)}
             aria-label="Open sidebar"
-            className="md:hidden -ml-2 cursor-pointer rounded-lg p-1.5 text-text-secondary transition-colors hover:bg-surface-secondary hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-text-primary"
+            className="research-mobile-menu"
           >
-            <i className="ri-menu-line text-lg" />
+            <i className="ri-menu-line" />
           </button>
-          <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 shadow-[0_0_6px_#34d399]" />
-          <span className="text-[13px] text-text-secondary truncate">
-            {currentChatTitle || "New Chat"}
-          </span>
-        </div>
+          <div className="research-topbar__title">
+            <span className="research-topbar__eyebrow">Research workspace</span>
+            <span className="research-topbar__session">{currentChatTitle || "Untitled research"}</span>
+          </div>
+          <div className="research-mode-badge">
+            <span />
+            <i className="ri-global-line" aria-hidden="true" />
+            <span>Live web research</span>
+          </div>
+        </header>
 
         {/* Error Banner — error may be a plain string (non-stream paths) or
             { message, code } from send failures; ErrorBanner reads both. */}
@@ -172,18 +209,15 @@ const DashBoard = () => {
         )}
 
         {/* Messages */}
-        <div
-          ref={scrollContainerRef}
-          className="flex-1 overflow-y-auto bg-app [&::-webkit-scrollbar]:w-1 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-border-strong"
-        >
-          <div className="max-w-3xl mx-auto px-4 py-7 flex flex-col gap-1">
+        <div ref={scrollContainerRef} className="research-scroll">
+          <div className="research-transcript">
             {/* Empty state */}
             {isEmpty && <EmptyState handleSuggestion={handleSuggestion} />}
 
             {isLoadingCurrentChat && (
               <div
                 role="status"
-                className="py-10 text-center text-sm text-text-secondary"
+                className="research-loading"
               >
                 Loading conversation...
               </div>
@@ -212,7 +246,7 @@ const DashBoard = () => {
         </div>
 
         {/* Input Area */}
-        <div className="shrink-0 px-4 pb-5 pt-3 bg-app border-t border-border-default">
+        <div className="research-composer">
           <ChatInput
             chatInput={chatInput}
             setChatInput={setChatInput}

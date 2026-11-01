@@ -3,15 +3,11 @@ import React from "react";
 const GoogleIcon = (props) => {
   return (
     <div>
-      <div className="my-5 flex items-center gap-3 text-xs text-text-muted">
-        <span className="h-px flex-1 bg-border-default" />
-        <span>OR</span>
-        <span className="h-px flex-1 bg-border-default" />
-      </div>
+      <div className="auth-divider"><span>OR</span></div>
 
       <a
         href={props.googleLoginUrl}
-        className="flex w-full items-center justify-center gap-3 rounded-lg border border-border-default bg-surface-primary px-4 py-3 font-semibold text-text-primary transition hover:bg-app focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-text-primary"
+        className="auth-google"
       >
         <svg
           aria-hidden="true"

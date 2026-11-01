@@ -1,144 +1,247 @@
-import LogoIcon from "../shared/LogoIcon";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router";
+import { useSelector } from "react-redux";
 import { useAuth } from "../../auth/hooks/useAuth";
+import LogoIcon from "../shared/LogoIcon";
+import ThemeToggle from "./ui/ThemeToggle";
 
-const Sidebar = (props) => {
-  const {
-    deleteChat,
-    startNewChat,
-    chats,
-    openChat,
-    currentChatId,
-    isLoadingChats,
-    deletingChatId,
-    isMobileOpen,
-    onClose,
-  } = props;
+const isToday = (value) => {
+  if (!value) return false;
+  return new Date(value).toDateString() === new Date().toDateString();
+};
 
+const Sidebar = ({
+  deleteChat,
+  startNewChat,
+  openChat,
+  chats,
+  currentChatId,
+  isLoadingChats,
+  deletingChatId,
+  isMobileOpen,
+  onClose,
+  collapsed,
+  onToggleCollapsed,
+}) => {
   const navigate = useNavigate();
   const { handleLogout } = useAuth();
+  const user = useSelector((state) => state.auth.user);
+  const [query, setQuery] = useState("");
+  const isCollapsed = collapsed && !isMobileOpen;
+  const searchInputRef = useRef(null);
 
-  const onLogout = async (e) => {
-    e.stopPropagation();
+  useEffect(() => {
+    const handleShortcut = (event) => {
+      const target = event.target;
+      const isEditing = target instanceof HTMLElement &&
+        (target.isContentEditable || ["INPUT", "TEXTAREA"].includes(target.tagName));
+      if (event.key === "/" && !isEditing && searchInputRef.current) {
+        event.preventDefault();
+        searchInputRef.current.focus();
+      }
+    };
+
+    document.addEventListener("keydown", handleShortcut);
+    return () => document.removeEventListener("keydown", handleShortcut);
+  }, []);
+
+  const chatGroups = useMemo(() => {
+    const filteredChats = Object.values(chats ?? {})
+      .filter((chat) => chat.title?.toLowerCase().includes(query.trim().toLowerCase()))
+      .sort((a, b) => new Date(b.lastUpdated || 0) - new Date(a.lastUpdated || 0));
+
+    return [
+      { title: "Today", chats: filteredChats.filter((chat) => isToday(chat.lastUpdated)) },
+      { title: "Earlier", chats: filteredChats.filter((chat) => !isToday(chat.lastUpdated)) },
+    ].filter((group) => group.chats.length > 0);
+  }, [chats, query]);
+
+  const onLogout = async () => {
     await handleLogout();
     navigate("/");
   };
 
-  const handleSelectChat = (chatId) => {
-    openChat(chatId);
-    if (onClose) onClose();
-  };
-
   const handleNewChat = () => {
     startNewChat();
-    if (onClose) onClose();
+    onClose?.();
   };
 
-  const sidebarContent = (
-    <>
-      <div className="flex items-center justify-between px-4 py-5 border-b border-border-default">
-        <div className="flex items-center gap-2.5">
-          <div className="w-7 h-7 rounded-lg bg-blue-500 flex items-center justify-center shrink-0">
-            <LogoIcon size={16} />
-          </div>
-          <span className="text-[15px] font-medium tracking-[-0.2px] text-text-primary">
-            ResearchAI
-          </span>
-        </div>
-        {/* Mobile close button */}
-        {onClose && (
-          <button
-            onClick={onClose}
-            aria-label="Close sidebar"
-            className="md:hidden cursor-pointer rounded-lg p-1.5 text-text-secondary transition-colors hover:bg-surface-secondary hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-text-primary"
-          >
-            <i className="ri-close-line text-lg" />
-          </button>
-        )}
-      </div>
+  const selectChat = (chatId) => {
+    openChat(chatId);
+    onClose?.();
+  };
 
-      <div className="px-3 pt-3">
+  const content = (
+    <>
+      <div className={`sidebar-brand ${isCollapsed ? "is-collapsed" : ""}`}>
         <button
-          onClick={handleNewChat}
-          className="w-full cursor-pointer flex items-center gap-2.5 rounded-xl border border-dashed border-border-default px-3 py-2.5 text-[13px] text-text-secondary transition-colors hover:border-border-strong hover:bg-surface-secondary hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-text-primary"
+          type="button"
+          className="sidebar-brand__identity"
+          onClick={() => navigate("/")}
+          aria-label="ResearchAI home"
         >
-          <i className="ri-add-line text-base" />
-          New chat
+          <span className="sidebar-brand__mark">
+            <LogoIcon size={17} color="var(--color-primary-fg)" />
+          </span>
+          {!isCollapsed && (
+            <span className="sidebar-brand__wordmark">
+              <span>Research</span>
+              <span>desk</span>
+            </span>
+          )}
+        </button>
+        <button
+          type="button"
+          className="sidebar-icon-button sidebar-collapse-button"
+          onClick={onToggleCollapsed}
+          aria-label={isCollapsed ? "Expand sidebar" : "Collapse sidebar"}
+          title={isCollapsed ? "Expand sidebar" : "Collapse sidebar"}
+        >
+          <i className={isCollapsed ? "ri-sidebar-unfold-line" : "ri-sidebar-fold-line"} />
+        </button>
+        <button
+          type="button"
+          className="sidebar-icon-button sidebar-mobile-close"
+          onClick={onClose}
+          aria-label="Close navigation"
+        >
+          <i className="ri-close-line" />
         </button>
       </div>
 
-      {/* Chat list */}
-      <div className="flex-1 overflow-y-auto px-3 pt-3 pb-4 space-y-0.5">
-        {(Object.values(chats).length > 0 || isLoadingChats) && (
-          <p className="px-2 pb-2 pt-1 text-[10px] font-medium uppercase tracking-[0.8px] text-text-muted">
-            Recent
-          </p>
+      <div className={`sidebar-actions ${isCollapsed ? "is-collapsed" : ""}`}>
+        <button
+          type="button"
+          onClick={handleNewChat}
+          className={`sidebar-new ${isCollapsed ? "is-collapsed" : ""}`}
+          title={isCollapsed ? "New research" : undefined}
+        >
+          <i className="ri-add-line" aria-hidden="true" />
+          {!isCollapsed && <span>New research</span>}
+          {!isCollapsed && <kbd>⌘ K</kbd>}
+        </button>
+      </div>
+
+      <nav className={`sidebar-nav ${isCollapsed ? "is-collapsed" : ""}`} aria-label="Research navigation">
+        {!isCollapsed && <p className="sidebar-section-label">Workspace</p>}
+        <button type="button" className="sidebar-nav-item is-active" title={isCollapsed ? "Web research" : undefined}>
+          <i className="ri-global-line" aria-hidden="true" />
+          {!isCollapsed && <><span>Web research</span><span className="sidebar-nav-status" /></>}
+        </button>
+        {!isCollapsed && <p className="sidebar-nav-caption">Search the live web and explore cited sources.</p>}
+      </nav>
+
+      <div className={`sidebar-history ${isCollapsed ? "is-collapsed" : ""}`}>
+        {!isCollapsed && (
+          <div className="sidebar-history__heading">
+            <p className="sidebar-section-label">Your research</p>
+            <span>{Object.keys(chats ?? {}).length}</span>
+          </div>
         )}
-        {isLoadingChats && Object.values(chats ?? {}).length === 0 && (
-          <div role="status" className="space-y-2 px-2 py-2">
-            <span className="sr-only">Loading chats...</span>
-            {[0, 1, 2].map((item) => (
-              <div
-                key={item}
-                className="h-9 animate-pulse rounded-xl bg-surface-secondary"
-              />
+        {!isCollapsed && Object.keys(chats ?? {}).length > 0 && (
+          <label className="sidebar-search">
+            <i className="ri-search-line" aria-hidden="true" />
+            <input
+              type="search"
+              ref={searchInputRef}
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              placeholder="Find a session"
+              aria-label="Find a research session"
+            />
+            <kbd>/</kbd>
+          </label>
+        )}
+        {isLoadingChats && Object.keys(chats ?? {}).length === 0 && (
+          <div className="sidebar-skeleton" role="status" aria-label="Loading research history">
+            {[0, 1, 2].map((item) => <span key={item} />)}
+          </div>
+        )}
+        {!isLoadingChats && !isCollapsed && Object.keys(chats ?? {}).length === 0 && (
+          <p className="sidebar-empty">Your saved research will appear here.</p>
+        )}
+        {!isCollapsed && query && chatGroups.length === 0 && (
+          <p className="sidebar-empty">No sessions match “{query}”.</p>
+        )}
+        {!isCollapsed && (
+          <div className="sidebar-history__list">
+            {chatGroups.map((group) => (
+              <section key={group.title} className="sidebar-history-group">
+                <h3>{group.title}</h3>
+                {group.chats.map((chat) => (
+                  <div
+                    key={chat.id}
+                    className={`sidebar-chat ${currentChatId === chat.id ? "is-active" : ""}`}
+                  >
+                    <button
+                      type="button"
+                      onClick={() => selectChat(chat.id)}
+                      className="sidebar-chat__select"
+                      aria-current={currentChatId === chat.id ? "page" : undefined}
+                    >
+                      <i className="ri-file-text-line" aria-hidden="true" />
+                      <span>{chat.title || "Untitled research"}</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={(event) => deleteChat(event, chat.id)}
+                      disabled={Boolean(deletingChatId)}
+                      aria-label={`Delete ${chat.title || "research session"}`}
+                      className="sidebar-chat__delete"
+                    >
+                      <i className={deletingChatId === chat.id ? "ri-loader-4-line animate-spin" : "ri-more-2-fill"} />
+                    </button>
+                  </div>
+                ))}
+              </section>
             ))}
           </div>
         )}
-        {Object.values(chats ?? {}).map((chat, index) => (
-          <div
-            key={index}
-            className={`group flex w-full items-center justify-between rounded-xl border px-1.5 py-1.5 text-left text-[13px] transition-colors
-              ${
-                currentChatId === chat.id
-                  ? "border-border-default bg-surface-secondary text-text-primary"
-                  : "border-transparent text-text-secondary hover:border-border-default hover:bg-surface-secondary hover:text-text-primary"
-              }`}
-          >
-            <button
-              type="button"
-              onClick={() => handleSelectChat(chat.id)}
-              className="min-w-0 flex-1 cursor-pointer truncate rounded-lg px-1.5 py-1 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-text-primary"
-            >
-              {chat.title}
-            </button>
-            <button
-              type="button"
-              onClick={(e) => deleteChat(e, chat.id)}
-              disabled={Boolean(deletingChatId)}
-              aria-label={`Delete ${chat.title}`}
-              className="ml-1 flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded opacity-0 transition-colors hover:bg-red-500/20 group-hover:opacity-100 focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-400 disabled:cursor-wait disabled:opacity-100"
-            >
-              <i
-                className={`text-xs text-red-400 ${
-                  deletingChatId === chat.id
-                    ? "ri-loader-4-line animate-spin"
-                    : "ri-delete-bin-3-line"
-                }`}
-              />
-            </button>
+        {isCollapsed && (
+          <div className="sidebar-history__collapsed">
+            {Object.values(chats ?? {}).slice(0, 12).map((chat) => (
+              <button
+                type="button"
+                key={chat.id}
+                onClick={() => selectChat(chat.id)}
+                className={`sidebar-collapsed-chat ${currentChatId === chat.id ? "is-active" : ""}`}
+                title={chat.title || "Untitled research"}
+                aria-label={chat.title || "Open research"}
+              >
+                <i className="ri-file-text-line" aria-hidden="true" />
+              </button>
+            ))}
           </div>
-        ))}
+        )}
       </div>
 
-      {/* User profile */}
-      <div className="mt-auto border-t border-border-default flex items-center justify-between">
+      <div className={`sidebar-footer ${isCollapsed ? "is-collapsed" : ""}`}>
+        <ThemeToggle />
+        {!isCollapsed && <span className="sidebar-footer__theme">Appearance</span>}
+        <div className="sidebar-footer__spacer" />
         <button
-          onClick={() => {
-            if (onClose) onClose();
-            navigate("/profile");
-          }}
-          className="flex w-full cursor-pointer items-center gap-2.5 px-4 py-5 text-text-secondary transition-colors hover:bg-surface-secondary hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-text-primary"
+          type="button"
+          onClick={() => { navigate("/profile"); onClose?.(); }}
+          className={`sidebar-profile ${isCollapsed ? "is-collapsed" : ""}`}
+          title={isCollapsed ? "Profile" : undefined}
         >
-          <i className="ri-user-3-line text-base"></i>
-          <span className="font-semibold text-text-primary">Profile</span>
+          <span className="sidebar-profile__avatar">{(user?.username || user?.email || "R").charAt(0).toUpperCase()}</span>
+          {!isCollapsed && (
+            <span className="sidebar-profile__copy">
+              <span>{user?.username || "Researcher"}</span>
+              <span>{user?.email || "Personal workspace"}</span>
+            </span>
+          )}
+          {!isCollapsed && <i className="ri-arrow-right-s-line" aria-hidden="true" />}
         </button>
         <button
+          type="button"
           onClick={onLogout}
-          className="flex h-full cursor-pointer items-center justify-center self-stretch border-l border-border-default px-4 py-5 text-red-400 transition-colors hover:bg-red-500/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-red-400"
-          title="Log Out"
+          aria-label="Log out"
+          title="Log out"
+          className="sidebar-logout"
         >
-          <i className="ri-logout-box-r-line text-base"></i>
+          <i className="ri-logout-box-r-line" aria-hidden="true" />
         </button>
       </div>
     </>
@@ -146,22 +249,19 @@ const Sidebar = (props) => {
 
   return (
     <>
-      {/* Desktop Sidebar */}
-      <aside className="hidden h-full w-62.5 min-w-62.5 flex-col border-r border-border-default bg-sidebar md:flex">
-        {sidebarContent}
+      <aside className={`research-sidebar ${collapsed ? "is-collapsed" : ""}`}>
+        {content}
       </aside>
-
-      {/* Mobile Drawer Overlay */}
       {isMobileOpen && (
-        <div className="fixed inset-0 z-50 flex md:hidden animate-fadeIn">
-          {/* Backdrop */}
-          <div
-            className="fixed inset-0 bg-black/60 backdrop-blur-sm"
+        <div className="sidebar-mobile-layer">
+          <button
+            type="button"
+            className="sidebar-mobile-backdrop"
             onClick={onClose}
+            aria-label="Close navigation"
           />
-          {/* Drawer content */}
-          <aside className="relative z-10 flex h-full w-72 max-w-[85vw] flex-col border-r border-border-default bg-sidebar shadow-2xl">
-            {sidebarContent}
+          <aside className="research-sidebar research-sidebar--mobile">
+            {content}
           </aside>
         </div>
       )}
