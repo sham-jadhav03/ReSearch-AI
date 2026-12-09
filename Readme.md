@@ -10,6 +10,7 @@ Welcome to **Research-AI**! This is a full-stack, real-time chat application bui
 - [Tech Stack](#-tech-stack)
 - [Getting Started](#-getting-started)
 - [Environment Configuration](#-environment-configuration)
+- [Production deployment](#production-deployment)
 - [Complete Project Workflow](#-complete-project-workflow)
 - [AI Integration & Services](#-ai-integration--services)
 - [Frontend-Backend Integration](#-frontend-backend-integration)
@@ -56,14 +57,16 @@ Create a `.env` file in the `backend/` directory and populate it with the follow
 
 ```env
 # Database
+PORT=4000
 MONGO_URI=your_mongodb_uri
 
 # Authentication
 JWT_SECRET=your_jwt_secret
+EMAIL_SECRET=your_email_verification_secret
 
 # AI API Keys
 GEMINI_API_KEY=your_gemini_api_key
-MISTRAL_API_KEY=your_mistral_api_key
+GROQ_API_KEY=your_groq_api_key
 TAVILY_API_KEY=your_tavily_api_key
 
 # Email Service (Google OAuth2)
@@ -72,6 +75,26 @@ GOOGLE_CLIENT_ID=your_google_client_id
 GOOGLE_CLIENT_SECRET=your_google_client_secret
 GOOGLE_REFRESH_TOKEN=your_google_refresh_token
 ```
+
+## Production deployment
+
+Deploy the root `Dockerfile` as one web service. Express serves the built React app and the `/api` endpoints on the same origin. Use a host that supports a long-running Node process and streaming HTTP responses. [Docker multi-stage builds](https://docs.docker.com/build/building/multi-stage/), [Express static files](https://expressjs.com/en/starter/static-files/).
+
+1. Set the environment variables above in the host’s secret settings. Set `SERVER_URL` to your public HTTPS origin, such as `https://research.example.com`. The container serves the frontend by default and derives `CLIENT_URL` from `SERVER_URL` unless you supply an override.
+2. Register `https://research.example.com/api/auth/google/callback` in Google OAuth and point the service’s health check to `/api/health`. The health endpoint returns `200` once MongoDB is connected.
+3. Use the port supplied by the host. The container defaults to `4000`. If the app sits behind a trusted proxy, set `TRUST_PROXY_HOPS` to its known hop count and have that proxy overwrite forwarded headers. Disable response buffering for `/api/chat/message` when configuring your own proxy.
+4. Verify sign-in, email confirmation, an answer streaming to completion, and evidence after refreshing a saved conversation on the HTTPS deployment.
+
+To build and run the image yourself, put the runtime values in `backend/.env.production` and use these commands. Terminate HTTPS at your hosting proxy for production cookie behavior.
+
+```sh
+docker build -t research-ai .
+docker run --rm --env-file backend/.env.production -p 4000:4000 research-ai
+```
+
+On a Node 24 host without Docker, run `npm ci --prefix frontend`, `npm run build --prefix frontend`, and `npm ci --omit=dev --prefix backend` during build. Set `NODE_ENV=production` and `SERVE_FRONTEND=true` and start with `npm start --prefix backend`.
+
+If a separate frontend host is required, set the public API origin in `VITE_API_BASE_URL` at frontend build time and set `CLIENT_URL` to the frontend origin on the server. The single-origin configuration avoids relying on third-party cookies. [Vite environment variables](https://vite.dev/guide/env-and-mode).
 
 ---
 

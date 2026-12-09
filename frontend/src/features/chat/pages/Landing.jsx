@@ -1,133 +1,88 @@
-import { useNavigate } from "react-router";
+import { Link } from "react-router";
 import Navbar from "../components/Navbar";
-import "../styles/landing.css";
-import LogoIcon from "../shared/LogoIcon";
-import { FEATURES, Pipeline } from "../shared/global";
+import CitationChip from "../components/ui/CitationChip";
 import { FeatureCard } from "../components/Reuse";
+import LogoIcon from "../shared/LogoIcon";
+import "../styles/landing.css";
 
-const Landing = () => {
-  const navigate = useNavigate();
+const exampleSource = { title: "NASA Earth facts", url: "https://science.nasa.gov/earth/facts/" };
+const examplePassage = {
+  id: "earth-orbit",
+  excerpt: "It takes 365.25 days to complete one trip around the Sun.",
+  retrievedAt: "2026-12-10",
+};
 
+const features = [
+  { icon: "ri-link-m", title: "Evidence beside the claim", desc: "Open the cited passage and follow the link back to the original source." },
+  { icon: "ri-bar-chart-grouped-line", title: "Compare search APIs", desc: "Enter your monthly volume and budget to see which plans fit and what still needs checking." },
+  { icon: "ri-chat-history-line", title: "Pick up where you left off", desc: "Reopen a saved conversation with its answers, citations, and original assumptions together." },
+];
+
+export default function Landing() {
   return (
     <div className="landing">
       <Navbar />
+      <main>
+        <section className="landing-hero">
+          <div className="landing-width landing-hero__layout">
+            <div className="landing-hero__copy">
+              <h1>Ask a question.<br /><em>Check the evidence.</em></h1>
+              <p>ResearchAI brings web research, readable answers, and source passages into one conversation.</p>
+              <div className="landing-hero__actions">
+                <Link to="/register" className="btn-primary">Start researching <i className="ri-arrow-right-line" aria-hidden="true" /></Link>
+                <a href="#example" className="landing-text-link">See an example <i className="ri-arrow-down-line" aria-hidden="true" /></a>
+              </div>
+            </div>
 
-      {/* Hero */}
-      <section className="hero">
-        <div className="hero__layout">
-          <div className="hero__copy">
-            <div className="hero__badge">
-              <span className="hero__badge-dot" />
-              A research workspace with the live web in reach
-            </div>
-            <h1 className="hero__headline">
-              Go beyond<br />the <em>first answer.</em>
-            </h1>
-            <p className="hero__subheadline">
-              Explore questions with live web research, thoughtful answers, and sources you can follow for yourself.
-            </p>
-            <div className="hero__ctas">
-              <button className="btn-primary" onClick={() => navigate("/login")}>
-                Start your research <i className="ri-arrow-right-line" aria-hidden="true" />
-              </button>
-              <a className="btn-secondary" href="#features">Discover the approach</a>
-            </div>
-            <div className="hero__note">
-              <i className="ri-links-line" aria-hidden="true" />
-              Every answer is designed to lead you back to its sources.
-            </div>
-          </div>
-          <div className="hero__preview" aria-label="Illustration of the ResearchAI workspace">
-            <div className="preview-window">
-              <div className="preview-window__top">
-                <div className="preview-window__dots"><i /><i /><i /></div>
-                <span>RESEARCH DESK</span>
-                <i className="ri-more-2-fill" />
-              </div>
-              <div className="preview-mode"><span /> LIVE WEB RESEARCH</div>
-              <div className="preview-question">
-                <span>YOUR QUESTION</span>
-                <p>What makes a source useful for understanding a complex topic?</p>
-              </div>
-              <div className="preview-answer">
-                <div className="preview-answer__mark"><LogoIcon size={13} color="var(--color-primary-fg)" /></div>
-                <div>
-                  <span>RESEARCH NOTE</span>
-                  <p>A strong starting point is to compare evidence, context, and the original source—not just the summary.</p>
-                  <div className="preview-citations">
-                    <span><b>01</b> Source context</span>
-                    <span><b>02</b> Supporting evidence</span>
+            <div className="landing-preview" id="example">
+              <section className="landing-preview__shell" aria-labelledby="example-title">
+                <div className="landing-preview__header">
+                  <span className="landing-preview__icon" aria-hidden="true"><i className="ri-chat-3-line" /></span>
+                  <h2 id="example-title">Example conversation</h2>
+                </div>
+                <div className="landing-preview__body">
+                  <div className="landing-preview__question">How long does Earth take to orbit the Sun?</div>
+                  <div className="landing-preview__answer">
+                    <span className="brand-mark" aria-hidden="true"><LogoIcon size={15} color="currentColor" /></span>
+                    <div>
+                      <p>Earth takes about <strong>365.25 days</strong> to orbit the Sun.</p>
+                      <CitationChip citation={exampleSource} index={1} passage={examplePassage} label="Inspect an example" />
+                    </div>
+                  </div>
+                  <div className="landing-preview__source">
+                    <i className="ri-links-line" aria-hidden="true" />
+                    <span>NASA Earth facts</span>
+                    <span className="landing-preview__domain">science.nasa.gov</span>
                   </div>
                 </div>
-              </div>
-              <div className="preview-window__composer">
-                <span>Continue exploring…</span>
-                <i className="ri-arrow-up-line" />
-              </div>
-              <div className="preview-window__caption">A considered place to follow an idea.</div>
+              </section>
             </div>
-            <span className="hero__preview-orbit hero__preview-orbit--one" />
-            <span className="hero__preview-orbit hero__preview-orbit--two" />
           </div>
-        </div>
-      </section>
-      <section id="features" className="features">
-        <div className="features__header">
-          <p className="section-label">WHAT IT DOES</p>
-          <h2 className="section-title">
-            Built different from regular chatbots
-          </h2>
-        </div>
-        <div className="features__grid">
-          {FEATURES.map((f) => (
-            <FeatureCard key={f.title} {...f} />
-          ))}
-        </div>
-      </section>
+        </section>
 
-      <section id="pipeline" className="pipeline">
-        <p className="section-label">THE PIPELINE</p>
-        <h2 className="pipeline__title">How every answer is built</h2>
-
-        <div className="pipeline__steps">
-          {Pipeline.map((item, i, arr) => (
-            <div key={item.step} className="pipeline__step-wrapper">
-              <div className="pipeline__step">
-                <div className="pipeline__step-box">{item.step}</div>
-                <p className="pipeline__step-label">{item.label}</p>
-                <p className="pipeline__step-sub">{item.sub}</p>
-              </div>
-              {i < arr.length - 1 && <div className="pipeline__connector" />}
-            </div>
-          ))}
-        </div>
-      </section>
-
-      <section id="about" className="cta-section">
-        <h2 className="cta-section__headline">
-          Stop guessing.
-          <br />
-          Start knowing.
-        </h2>
-        <p className="cta-section__sub">
-          Real answers. Real sources. Right now.
-        </p>
-        <button className="btn-cta" onClick={() => navigate("/login")}>
-          Launch ResearchAI →
-        </button>
-      </section>
-
-      <footer className="footer">
-        <div className="footer__logo">
-          <div className="footer__logo-icon">
-            <LogoIcon size={12} color="var(--color-primary-fg)" />
+        <section className="landing-features landing-width" id="features">
+          <h2>Research you can return to</h2>
+          <div className="landing-features__grid">
+            {features.map((feature) => <FeatureCard key={feature.title} {...feature} />)}
           </div>
-          <span className="footer__logo-text">ResearchAI</span>
-        </div>
-        <p className="footer__copy">Built with Gemini · Mistral · LangChain · Tavily</p>
+        </section>
+
+        <section className="landing-cta landing-width">
+          <div>
+            <h2>Start a research session</h2>
+            <p>Save your conversations so you can revisit the evidence later.</p>
+          </div>
+          <Link to="/register" className="btn-primary">Create an account <i className="ri-arrow-right-line" aria-hidden="true" /></Link>
+        </section>
+      </main>
+
+      <footer className="landing-footer landing-width">
+        <Link to="/" className="landing-brand" aria-label="ResearchAI home">
+          <span className="brand-mark" aria-hidden="true"><LogoIcon size={16} color="currentColor" /></span>
+          <span>ResearchAI</span>
+        </Link>
+        <Link to="/login" className="landing-text-link">Sign in</Link>
       </footer>
     </div>
   );
-};
-
-export default Landing;
+}

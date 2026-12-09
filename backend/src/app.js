@@ -3,6 +3,8 @@ import cookieParser from 'cookie-parser';
 import cors from "cors";
 import morgan from "morgan";
 import helmet from "helmet";
+import { existsSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 
 import authRouter from "./routes/auth.routes.js";
 import chatRouter from "./routes/chat.routes.js";
@@ -10,6 +12,7 @@ import healthRouter from "./routes/health.routes.js";
 import { config } from "./config/config.js";
 
 const app = express();
+if (config.TRUST_PROXY_HOPS) app.set("trust proxy", config.TRUST_PROXY_HOPS);
 
 app.use(helmet({
   crossOriginResourcePolicy: { policy: "cross-origin" },
@@ -27,7 +30,7 @@ app.use(morgan("dev", {
 }));
 app.use(
   cors({
-    origin: config.CLIENT_URL || "http://localhost:5173",
+    origin: new URL(config.CLIENT_URL).origin,
     credentials: true,
     methods: ["GET", "POST", "PUT", "DELETE"],
   }),
@@ -37,14 +40,29 @@ app.use("/api/auth", authRouter);
 app.use("/api/chat", chatRouter);
 app.use("/api", healthRouter);
 
-// Centralized JSON 404 handler for API paths not matched by routers
-app.use((req, res) => {
+const notFound = (req, res) => {
   res.status(404).json({
     message: "API endpoint not found.",
     success: false,
     err: "not_found",
   });
-});
+};
+app.use("/api", notFound);
+
+if (config.SERVE_FRONTEND) {
+  const build = new URL("../../frontend/dist/", import.meta.url);
+  const index = fileURLToPath(new URL("index.html", build));
+  if (!existsSync(index)) throw new Error("Frontend build missing. Run npm run build --prefix frontend before starting the server.");
+
+  app.use("/assets", express.static(fileURLToPath(new URL("assets/", build)), { immutable: true, maxAge: "1y" }));
+  app.use(express.static(fileURLToPath(build), { index: false, redirect: false }));
+  app.get(["/", "/login", "/register", "/landing", "/profile"], (req, res) => {
+    res.set("Cache-Control", "no-cache");
+    res.sendFile(index);
+  });
+}
+
+app.use(notFound);
 
 // Global error handler for async errors in route handlers
 app.use((err, req, res, next) => {

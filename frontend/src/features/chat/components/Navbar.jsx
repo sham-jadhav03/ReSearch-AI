@@ -1,44 +1,25 @@
-import { useNavigate } from "react-router";
-import "../styles/navbar.css";
+import { Link } from "react-router";
 import LogoIcon from "../shared/LogoIcon";
 import ThemeToggle from "./ui/ThemeToggle";
 
-const links = [
-  { label: "Approach", href: "#features" },
-  { label: "How it works", href: "#pipeline" },
-  { label: "About", href: "#about" },
-];
-
 const Navbar = () => {
-  const navigate = useNavigate();
-
   return (
-    <nav className="navbar">
-      {/* Logo */}
-      <div className="navbar__logo">
-        <div className="navbar__logo-icon">
-          <LogoIcon size={16} color="var(--color-primary-fg)" />
+    <header className="landing-header">
+      <nav aria-label="Main navigation" className="landing-nav landing-width">
+        <Link to="/" className="landing-brand" aria-label="ResearchAI home">
+          <span className="brand-mark" aria-hidden="true"><LogoIcon size={17} color="currentColor" /></span>
+          <span>ResearchAI</span>
+        </Link>
+        <div className="landing-nav__links">
+          <a href="#features">Features</a>
+          <a href="#example">Evidence demo</a>
         </div>
-        <span className="navbar__logo-text">ResearchAI</span>
-      </div>
-
-      {/* Nav links */}
-      <div className="navbar__links">
-        {links.map(({ label, href }) => (
-          <a key={href} href={href} className="navbar__link">
-            {label}
-          </a>
-        ))}
-      </div>
-
-      {/* CTA */}
-      <div className="navbar__actions">
-        <ThemeToggle />
-        <button className="navbar__cta" onClick={() => navigate("/login")}>
-          Open the research desk <i className="ri-arrow-up-right-line" aria-hidden="true" />
-        </button>
-      </div>
-    </nav>
+        <div className="landing-nav__actions">
+          <ThemeToggle />
+          <Link to="/login" className="btn-secondary">Sign in</Link>
+        </div>
+      </nav>
+    </header>
   );
 };
 

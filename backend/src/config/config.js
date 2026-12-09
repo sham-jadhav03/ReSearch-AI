@@ -49,6 +49,13 @@ const NODE_ENV =
   process.env.NODE_ENV ||
   (process.env.npm_lifecycle_event === "dev" ? "development" : undefined);
 const SERVER_URL = process.env.SERVER_URL || "http://localhost:4000";
+const SERVE_FRONTEND = process.env.SERVE_FRONTEND === "true";
+const CLIENT_URL = process.env.CLIENT_URL || (SERVE_FRONTEND ? SERVER_URL : "http://localhost:5173");
+const TRUST_PROXY_HOPS = Number(process.env.TRUST_PROXY_HOPS ?? 0);
+
+if (!Number.isSafeInteger(TRUST_PROXY_HOPS) || TRUST_PROXY_HOPS < 0) {
+  throw new Error("TRUST_PROXY_HOPS must be a non-negative integer");
+}
 
 if (!NODE_ENV) {
   throw new Error("NODE_ENV is not defined in environment variables");
@@ -74,8 +81,10 @@ export const config = {
   GEMINI_API_KEY: process.env.GEMINI_API_KEY,
   GROQ_API_KEY: process.env.GROQ_API_KEY,
   TAVILY_API_KEY: process.env.TAVILY_API_KEY,
-  CLIENT_URL: process.env.CLIENT_URL || "http://localhost:5173",
+  CLIENT_URL,
   SERVER_URL,
+  SERVE_FRONTEND,
+  TRUST_PROXY_HOPS,
   // AI provider call configuration (see src/ai/model.js). Optional env overrides;
   // defaults keep single requests bounded without changing current behavior.
   AI_REQUEST_TIMEOUT_MS: process.env.AI_REQUEST_TIMEOUT_MS

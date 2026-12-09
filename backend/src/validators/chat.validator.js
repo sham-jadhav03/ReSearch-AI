@@ -27,7 +27,7 @@ export const sendMessageValidator = [
     .notEmpty()
     .withMessage("Message content is required.")
     .isLength({ max: 4000 })
-    .withMessage("Message must be under 4000 characters."),
+    .withMessage("Use 4,000 characters or fewer."),
 
   // { nullable: true } is required here because the frontend sends
   // `chat: null` explicitly for a brand-new chat (not `undefined`) —

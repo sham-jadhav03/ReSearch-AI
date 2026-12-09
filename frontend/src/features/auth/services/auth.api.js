@@ -1,6 +1,6 @@
 import axios from 'axios'
+import { API_BASE_URL } from "../../../APP/apiBaseUrl";
 
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:4000';
 export const googleLoginUrl = `${API_BASE_URL}/api/auth/google`;
 
 const api = axios.create({
@@ -13,10 +13,11 @@ export async function register({username, email, password}) {
         username, email, password
     });
 
-    console.log(response);
-    
-
     return response.data;
+}
+
+export async function resendVerification(email) {
+    await api.post('/api/auth/resend-verification', { email });
 }
 
 export async function login({email, password}) {

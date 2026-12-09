@@ -22,10 +22,12 @@ const chatSlice = createSlice({
       };
     },
     addNewMessage: (state, action) => {
-      const { chatId, content, role, citations, hasCitations, parts } = action.payload;
+      const { chatId, id, content, role, citations, hasCitations, parts } = action.payload;
     
-      if (!state.chats[chatId]) return;
-      state.chats[chatId].messages.push({
+      const chat = state.chats[chatId];
+      if (!chat || (id && chat.messages.some((message) => message.id === id))) return;
+      chat.messages.push({
+        id,
         content,
         role,
         citations: citations || [],
@@ -44,8 +46,11 @@ const chatSlice = createSlice({
           lastUpdated: new Date().toISOString(),
         };
       };
-      state.chats[chatId].messages.push(...messages);
-      state.chats[chatId].messagesLoaded = true;
+      const chat = state.chats[chatId];
+      const returnedIds = new Set(messages.map((message) => message.id));
+      const recent = chat.messages.filter((message) => message.id && !returnedIds.has(message.id));
+      chat.messages = [...messages, ...recent];
+      chat.messagesLoaded = true;
     },
     deleteChat: (state, action) => {
       const { chatId } = action.payload;
@@ -56,7 +61,7 @@ const chatSlice = createSlice({
       }
     },
     setChats: (state, action) => {
-      state.chats = action.payload;
+      state.chats = { ...action.payload, ...state.chats };
     },
     setCurrentChatId: (state, action) => {
       state.currentChatId = action.payload;

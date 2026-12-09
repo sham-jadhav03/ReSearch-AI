@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 
-const ErrorBanner = ({ message, onDismiss, errorCode, onRetry, onLogin }) => {
+const ErrorBanner = ({ message, onDismiss, errorCode, onRetry, onLogin, onReopen }) => {
   const [isExpanded, setIsExpanded] = useState(false);
 
   // Error categorization and configuration
@@ -8,6 +8,15 @@ const ErrorBanner = ({ message, onDismiss, errorCode, onRetry, onLogin }) => {
     // Handle string messages without code
     const code = errorCode || (typeof message === 'object' ? message.code : null);
     const msg = typeof message === 'object' ? message.message : message;
+
+    if (code === "STREAM_INTERRUPTED") {
+      return {
+        title: "Answer interrupted",
+        message: "The response stopped before it finished. Reopen this conversation to check what was saved.",
+        icon: "ri-wifi-off-line",
+        variant: "warning",
+      };
+    }
 
     if (code === 'NETWORK_ERROR' || msg?.includes?.('network') || msg?.includes?.('fetch') || msg?.includes?.('connection')) {
       return {
@@ -103,12 +112,12 @@ const ErrorBanner = ({ message, onDismiss, errorCode, onRetry, onLogin }) => {
   };
 
   return (
-    <div className={`mx-4 my-3 flex shrink-0 items-start gap-3 rounded-xl border px-4 py-3 text-sm animate-fadeInUp ${variantStyles[config.variant]}`}>
-      <div className="flex items-center gap-2.5 min-w-0 flex-1">
+    <div className={`mx-4 my-3 flex shrink-0 flex-wrap items-start gap-3 rounded-xl border px-4 py-3 text-sm ${variantStyles[config.variant]}`}>
+      <div className="flex min-w-0 flex-[1_1_15rem] items-center gap-2.5" role="alert">
         <i className={`${config.icon} text-base shrink-0 ${config.variant === 'error' ? 'text-red-400' : config.variant === 'warning' ? 'text-amber-400' : 'text-blue-400'}`} />
         <div className="flex-1 min-w-0">
           <div className="mb-1 font-medium text-text-primary">{config.title}</div>
-          <div className="truncate leading-snug text-text-secondary">{config.message}</div>
+          <div className="leading-snug text-text-secondary">{config.message}</div>
           {isExpanded && (
             <div className="mt-2 border-t border-border-default pt-2 text-xs text-text-muted">
               <pre className="whitespace-pre-wrap text-text-muted">{JSON.stringify({ errorCode, message }, null, 2)}</pre>
@@ -118,8 +127,13 @@ const ErrorBanner = ({ message, onDismiss, errorCode, onRetry, onLogin }) => {
       </div>
 
       {/* Action buttons */}
-      <div className="flex items-center gap-1.5 shrink-0">
-        {config.showRetry && onRetry && (
+      <div className="flex max-w-full flex-wrap items-center gap-1.5">
+        {onReopen && (
+          <button type="button" onClick={onReopen} className="min-h-11 rounded-lg border border-border-default bg-surface-secondary px-3 text-sm text-text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-text-primary">
+            Reopen conversation
+          </button>
+        )}
+        {onRetry && !config.showLogin && (
           <button
             onClick={handleRetry}
             className="cursor-pointer rounded-lg border border-border-default bg-surface-secondary px-3 py-1.5 text-xs font-medium text-text-primary transition-colors hover:border-border-strong hover:bg-surface-elevated focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-text-primary disabled:cursor-not-allowed disabled:opacity-50"

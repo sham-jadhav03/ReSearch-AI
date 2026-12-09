@@ -1,43 +1,43 @@
-import React, { useState } from "react";
-import LogoIcon from "../shared/LogoIcon";
-import { SUGGESTIONS } from "../shared/global";
+import { useRef, useState } from "react";
+import { RESEARCH_PROMPTS } from "../shared/global";
 import CompareSearchForm from "./CompareSearchForm";
+import LogoIcon from "../shared/LogoIcon";
 
-const EmptyState = ({ handleSuggestion, handleComparison, disabled }) => {
+export default function EmptyState({ handleSuggestion, handleComparison, disabled }) {
   const [showComparison, setShowComparison] = useState(false);
+  const comparisonButton = useRef(null);
+  const closeComparison = () => {
+    setShowComparison(false);
+    comparisonButton.current?.focus();
+  };
 
   return (
-  <div className="research-welcome">
-    <div className="research-welcome__meta">
-      <span className="research-welcome__ornament"><LogoIcon size={20} color="var(--color-primary-fg)" /></span>
-      <span>YOUR RESEARCH DESK</span>
-    </div>
-    <h1>Good questions<br /><em>open new worlds.</em></h1>
-    <p className="research-welcome__description">
-      Start with a question. We’ll explore the live web, gather reliable sources, and bring the useful details together.
-    </p>
-    <div className="research-welcome__suggestions" aria-label="Suggested research prompts">
-      <button type="button" onClick={() => setShowComparison(true)} aria-expanded={showComparison} className="research-prompt-card">
-        <i className="ri-bar-chart-grouped-line" aria-hidden="true" />
-        <span>Compare search APIs</span>
-        <i className="ri-arrow-up-right-line" aria-hidden="true" />
-      </button>
-      {SUGGESTIONS.map((suggestion, index) => (
-        <button
-          key={suggestion}
-          type="button"
-          onClick={() => handleSuggestion(suggestion)}
-          className="research-prompt-card"
-        >
-          <span className="research-prompt-card__number">0{index + 1}</span>
-          <span>{suggestion}</span>
+    <div className="research-welcome" onKeyDown={(event) => {
+      if (showComparison && event.key === "Escape" && !event.nativeEvent.isComposing) {
+        event.stopPropagation();
+        closeComparison();
+      }
+    }}>
+      <div className="research-welcome__intro">
+        <span className="brand-mark" aria-hidden="true"><LogoIcon size={19} color="currentColor" /></span>
+        <h1>What would you like to research?</h1>
+        <p>Write your own question below, or start with an example.</p>
+      </div>
+      <div className="research-welcome__suggestions" aria-label="Suggested research prompts">
+        {RESEARCH_PROMPTS.map(({ label, icon, text }) => (
+          <button key={text} type="button" onClick={() => handleSuggestion(text)} className="research-prompt-card">
+            <i className={icon} aria-hidden="true" />
+            <span><strong>{label}</strong><small>{text}</small></span>
+            <i className="ri-arrow-up-right-line" aria-hidden="true" />
+          </button>
+        ))}
+        <button ref={comparisonButton} type="button" onClick={() => setShowComparison(!showComparison)} aria-expanded={showComparison} className="research-prompt-card research-prompt-card--comparison">
+          <i className="ri-bar-chart-grouped-line" aria-hidden="true" />
+          <span><strong>Compare search APIs</strong><small>Check providers against your budget and monthly volume.</small></span>
           <i className="ri-arrow-up-right-line" aria-hidden="true" />
         </button>
-      ))}
+      </div>
+      {showComparison && <CompareSearchForm onSubmit={handleComparison} onCancel={closeComparison} disabled={disabled} />}
     </div>
-    {showComparison && <CompareSearchForm onSubmit={handleComparison} onCancel={() => setShowComparison(false)} disabled={disabled} />}
-  </div>
   );
-};
-
-export default React.memo(EmptyState);
+}

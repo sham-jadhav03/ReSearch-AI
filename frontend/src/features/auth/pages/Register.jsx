@@ -1,14 +1,18 @@
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { useAuth } from "../hooks/useAuth";
 import { useSelector } from "react-redux";
 import AuthLayout from "../components/AuthLayout";
+import { resendVerification } from "../services/auth.api";
 
 const Register = () => {
   const [username, setUsername] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [registered, setRegistered] = useState(false);
+  const requestPending = useRef(false);
+  const [resending, setResending] = useState(false);
+  const [resendNotice, setResendNotice] = useState("");
 
   const { handleRegister } = useAuth();
   const error = useSelector((state) => state.auth.error);
@@ -18,18 +22,30 @@ const Register = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-
-    const payload = { username, email, password };
-    const result = await handleRegister(payload);
-
-    // verified:false + no cookie → show the "check your inbox" screen;
-    // only error-free registrations reach the dashboard silently if already verified.
-    if (result?.success && result?.verified === false) {
-      setRegistered(true);
-      return;
+    if (requestPending.current || loading) return;
+    requestPending.current = true;
+    try {
+      const result = await handleRegister({ username, email, password });
+      if (result?.success && result.verified === false) setRegistered(true);
+      else if (result?.success && result.verified) navigate("/");
+    } finally {
+      requestPending.current = false;
     }
-    if (result?.success && result?.verified) {
-      navigate("/");
+  };
+
+  const handleResend = async () => {
+    if (requestPending.current) return;
+    requestPending.current = true;
+    setResending(true);
+    setResendNotice("");
+    try {
+      await resendVerification(email);
+      setResendNotice("Check your inbox for a new verification link.");
+    } catch {
+      setResendNotice("The link could not be sent. Wait a moment and try again.");
+    } finally {
+      setResending(false);
+      requestPending.current = false;
     }
   };
 
@@ -47,10 +63,11 @@ const Register = () => {
               <strong>{email}</strong>.
               Open it to activate your account — then log in.
               </p>
-            <p>
-              The link expires in 1 hour. If it doesn&apos;t arrive, you can
-              request a new one from the login page.
-            </p>
+            <p>The link expires in 1 hour. Check your spam folder if the email hasn’t arrived.</p>
+            <button type="button" className="auth-resend" disabled={resending} onClick={handleResend}>
+              {resending ? "Sending link…" : "Resend verification email"}
+            </button>
+            <p role="status">{resendNotice}</p>
             <Link to="/login" className="auth-form__submit mt-6">
               Go to login <i className="ri-arrow-right-line" aria-hidden="true" />
             </Link>
@@ -61,13 +78,13 @@ const Register = () => {
 
   return (
       <AuthLayout
-        eyebrow="Join the research desk"
-        title="Make room for curiosity."
+        eyebrow="Your workspace"
+        title="Create an account"
         description="Create an account to keep your research and conversations together."
       >
             <form onSubmit={handleSubmit} className="auth-form">
               {error && (
-                <p role="alert" className="auth-alert">
+                <p id="register-error" role="alert" className="auth-alert">
                   {error}
                 </p>
               )}
@@ -80,6 +97,8 @@ const Register = () => {
                 <input
                   id="username"
                   type="text"
+                  autoComplete="username"
+                  aria-describedby={error ? "register-error" : undefined}
                   value={username}
                   onChange={(e) => {
                     setUsername(e.target.value);
@@ -97,6 +116,8 @@ const Register = () => {
                 <input
                   id="email"
                   type="email"
+                  autoComplete="email"
+                  aria-describedby={error ? "register-error" : undefined}
                   value={email}
                   onChange={(e) => {
                     setEmail(e.target.value);
@@ -115,6 +136,8 @@ const Register = () => {
                 <input
                   id="password"
                   type="password"
+                  autoComplete="new-password"
+                  aria-describedby={error ? "register-error" : undefined}
                   placeholder="Enter your password"
                   value={password}
                   onChange={(e) => {

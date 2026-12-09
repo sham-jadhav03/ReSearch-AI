@@ -3,8 +3,15 @@ import userModel from "../models/user.model.js";
 import { sendEmail } from "../services/mail.service.js";
 import jwt from "jsonwebtoken";
 
+const authCookieOptions = {
+  httpOnly: true,
+  secure: config.NODE_ENV === "production",
+  sameSite: config.NODE_ENV === "production" && new URL(config.CLIENT_URL).origin !== new URL(config.SERVER_URL).origin
+    ? "none"
+    : "lax",
+};
+
 const setAuthCookie = (res, user) => {
-  const isProd = config.NODE_ENV === "production";
   const token = jwt.sign(
     {
       id: user._id,
@@ -15,9 +22,7 @@ const setAuthCookie = (res, user) => {
   );
 
   res.cookie("token", token, {
-    httpOnly: true,
-    secure: isProd,
-    sameSite: isProd ? "none" : "lax",
+    ...authCookieOptions,
     maxAge: 7 * 24 * 3600 * 1000,
   });
 };
@@ -360,11 +365,7 @@ export const verifyEmail = async (req, res) => {
  * @access Public
  */
 export const logout = async (req, res) => {
-  res.clearCookie("token", {
-    httpOnly: true,
-    secure: config.NODE_ENV === "production",
-    sameSite: config.NODE_ENV === "production" ? "none" : "lax",
-  });
+  res.clearCookie("token", authCookieOptions);
 
   res.status(200).json({
     message: "Logged out successfully",

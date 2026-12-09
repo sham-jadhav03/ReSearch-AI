@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 import { Link, Navigate, useNavigate, useSearchParams } from "react-router";
 import { useAuth } from "../hooks/useAuth";
 import { useSelector } from "react-redux";
@@ -10,6 +10,7 @@ import AuthLayout from "../components/AuthLayout";
 const Login = () => {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const submitting = useRef(false);
 
   const user = useSelector((state) => state.auth.user);
   const loading = useSelector((state) => state.auth.loading);
@@ -23,14 +24,19 @@ const Login = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (submitting.current || loading) return;
+    submitting.current = true;
 
     const payload = {
       email,
       password,
     };
 
-    const success = await handleLogin(payload);
-    if (success) navigate("/");
+    try {
+      if (await handleLogin(payload)) navigate("/");
+    } finally {
+      submitting.current = false;
+    }
   };
 
   if (!loading && user) {
@@ -39,13 +45,13 @@ const Login = () => {
 
   return (
       <AuthLayout
-        eyebrow="Welcome back"
-        title="Pick up where you left off."
+        eyebrow="Your workspace"
+        title="Sign in to ResearchAI"
         description="Sign in to return to your research and saved conversations."
       >
             <form onSubmit={handleSubmit} className="auth-form">
               {error && (
-                <p role="alert" className="auth-alert">
+                <p id="login-error" role="alert" className="auth-alert">
                   {error}
                 </p>
               )}
@@ -63,6 +69,8 @@ const Login = () => {
                 <input
                   id="email"
                   type="email"
+                  autoComplete="username"
+                  aria-describedby={error ? "login-error" : undefined}
                   value={email}
                   onChange={(e) => {
                     setEmail(e.target.value);
@@ -81,6 +89,8 @@ const Login = () => {
                 <input
                   id="password"
                   type="password"
+                  autoComplete="current-password"
+                  aria-describedby={error ? "login-error" : undefined}
                   placeholder="Enter your password"
                   value={password}
                   onChange={(e) => {
@@ -90,8 +100,8 @@ const Login = () => {
                 />
               </div>
 
-              <button type="submit" className="auth-form__submit">
-                <span>Continue to your workspace</span>
+              <button type="submit" className="auth-form__submit" disabled={loading}>
+                <span>{loading ? "Signing in…" : "Continue to your workspace"}</span>
                 <i className="ri-arrow-right-line" aria-hidden="true" />
               </button>
             </form>

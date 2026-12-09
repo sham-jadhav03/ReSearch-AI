@@ -28,16 +28,35 @@ const Sidebar = ({
   const user = useSelector((state) => state.auth.user);
   const [query, setQuery] = useState("");
   const isCollapsed = collapsed && !isMobileOpen;
-  const searchInputRef = useRef(null);
+  const desktopSidebar = useRef(null);
+  const mobileDrawer = useRef(null);
+
+  useEffect(() => {
+    const dialog = mobileDrawer.current;
+    if (!isMobileOpen) {
+      if (dialog.open) dialog.close();
+      return;
+    }
+    if (!dialog.open) {
+      dialog.showModal();
+      dialog.querySelector(".sidebar-mobile-close")?.focus();
+    }
+    const mobile = window.matchMedia("(max-width: 760px)");
+    const closeOnDesktop = (event) => { if (!event.matches) dialog.close(); };
+    mobile.addEventListener("change", closeOnDesktop);
+    return () => mobile.removeEventListener("change", closeOnDesktop);
+  }, [isMobileOpen]);
 
   useEffect(() => {
     const handleShortcut = (event) => {
       const target = event.target;
       const isEditing = target instanceof HTMLElement &&
         (target.isContentEditable || ["INPUT", "TEXTAREA"].includes(target.tagName));
-      if (event.key === "/" && !isEditing && searchInputRef.current) {
+      const sidebar = mobileDrawer.current?.open ? mobileDrawer.current : desktopSidebar.current;
+      const search = sidebar?.querySelector("input[type='search']");
+      if (event.key === "/" && !event.isComposing && !isEditing && search?.getClientRects().length) {
         event.preventDefault();
-        searchInputRef.current.focus();
+        search.focus();
       }
     };
 
@@ -122,15 +141,6 @@ const Sidebar = ({
         </button>
       </div>
 
-      <nav className={`sidebar-nav ${isCollapsed ? "is-collapsed" : ""}`} aria-label="Research navigation">
-        {!isCollapsed && <p className="sidebar-section-label">Workspace</p>}
-        <button type="button" className="sidebar-nav-item is-active" title={isCollapsed ? "Web research" : undefined}>
-          <i className="ri-global-line" aria-hidden="true" />
-          {!isCollapsed && <><span>Web research</span><span className="sidebar-nav-status" /></>}
-        </button>
-        {!isCollapsed && <p className="sidebar-nav-caption">Search the live web and explore cited sources.</p>}
-      </nav>
-
       <div className={`sidebar-history ${isCollapsed ? "is-collapsed" : ""}`}>
         {!isCollapsed && (
           <div className="sidebar-history__heading">
@@ -143,7 +153,6 @@ const Sidebar = ({
             <i className="ri-search-line" aria-hidden="true" />
             <input
               type="search"
-              ref={searchInputRef}
               value={query}
               onChange={(event) => setQuery(event.target.value)}
               placeholder="Find a session"
@@ -207,6 +216,7 @@ const Sidebar = ({
                 className={`sidebar-collapsed-chat ${currentChatId === chat.id ? "is-active" : ""}`}
                 title={chat.title || "Untitled research"}
                 aria-label={chat.title || "Open research"}
+                aria-current={currentChatId === chat.id ? "page" : undefined}
               >
                 <i className="ri-file-text-line" aria-hidden="true" />
               </button>
@@ -216,13 +226,11 @@ const Sidebar = ({
       </div>
 
       <div className={`sidebar-footer ${isCollapsed ? "is-collapsed" : ""}`}>
-        <ThemeToggle />
-        {!isCollapsed && <span className="sidebar-footer__theme">Appearance</span>}
-        <div className="sidebar-footer__spacer" />
         <button
           type="button"
           onClick={() => { navigate("/profile"); onClose?.(); }}
           className={`sidebar-profile ${isCollapsed ? "is-collapsed" : ""}`}
+          aria-label="Account settings"
           title={isCollapsed ? "Profile" : undefined}
         >
           <span className="sidebar-profile__avatar">{(user?.username || user?.email || "R").charAt(0).toUpperCase()}</span>
@@ -234,6 +242,7 @@ const Sidebar = ({
           )}
           {!isCollapsed && <i className="ri-arrow-right-s-line" aria-hidden="true" />}
         </button>
+        <ThemeToggle />
         <button
           type="button"
           onClick={onLogout}
@@ -249,22 +258,14 @@ const Sidebar = ({
 
   return (
     <>
-      <aside className={`research-sidebar ${collapsed ? "is-collapsed" : ""}`}>
+      <aside ref={desktopSidebar} className={`research-sidebar ${collapsed ? "is-collapsed" : ""}`}>
         {content}
       </aside>
-      {isMobileOpen && (
-        <div className="sidebar-mobile-layer">
-          <button
-            type="button"
-            className="sidebar-mobile-backdrop"
-            onClick={onClose}
-            aria-label="Close navigation"
-          />
-          <aside className="research-sidebar research-sidebar--mobile">
-            {content}
-          </aside>
-        </div>
-      )}
+      <dialog ref={mobileDrawer} id="research-history-drawer" className="sidebar-mobile-dialog" aria-label="Research history"
+        onClose={() => { if (!mobileDrawer.current?.open) onClose?.(); }}
+        onClick={(event) => { if (event.target === event.currentTarget) onClose?.(); }}>
+        {isMobileOpen && <div className="research-sidebar research-sidebar--mobile">{content}</div>}
+      </dialog>
     </>
   );
 };

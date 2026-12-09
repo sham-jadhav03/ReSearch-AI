@@ -16,16 +16,27 @@ import {
   setLoadingChatId,
   setDeletingChatId,
 } from "../state/chat.slices";
-import { useDispatch, useSelector } from "react-redux";
+import { useDispatch, useSelector, useStore } from "react-redux";
 import { useCallback, useRef, useState } from "react";
+
+function hasSearchResults(result) {
+  try {
+    const sources = typeof result === "string" ? JSON.parse(result) : result;
+    return Array.isArray(sources) && sources.length > 0;
+  } catch {
+    return false;
+  }
+}
 
 export const useChat = () => {
   const dispatch = useDispatch();
+  const store = useStore();
   const chats = useSelector((state) => state.chat.chats);
   const [streamingParts, setStreamingParts] = useState([]);
   const [isStreaming, setIsStreaming] = useState(false);
   const [isSending, setIsSending] = useState(false);
   const [streamingChatId, setStreamingChatId] = useState(null);
+  const [requestStatus, setRequestStatus] = useState("");
   const isSendingRef = useRef(false);
   const streamingPartsRef = useRef([]);
   const chatLoadRequestRef = useRef(0);
@@ -37,16 +48,20 @@ export const useChat = () => {
   const [retryPayload, setRetryPayload] = useState(null);
 
   const handleSendMessage = useCallback(
-    async ({ message, chatId, comparison }) => {
+    async ({ message, chatId, comparison, onAccepted }) => {
       if (isSendingRef.current) return;
       isSendingRef.current = true;
       let resolvedChatId = chatId;
-      let isDone = false;
       let streamStarted = false;
+      let isWriting = false;
+      let foundSources = false;
+      const activeSearches = new Set();
       let frame = null;
 
       dispatch(setError(null));
       setIsSending(true);
+      setStreamingChatId(chatId ?? null);
+      setRequestStatus("Sending question…");
       setRetryPayload(null);
       streamingPartsRef.current = [];
       setStreamingParts([]);
@@ -82,7 +97,7 @@ export const useChat = () => {
                 continue;
               }
 
-              if (parsed.type === "start") {
+              if (parsed.type === "start" && !streamStarted) {
                 streamStarted = true;
                 resolvedChatId = resolvedChatId || parsed.chatId;
 
@@ -93,19 +108,28 @@ export const useChat = () => {
                       title: parsed.title,
                     }),
                   );
+                  if (store.getState().chat.currentChatId === null) {
+                    dispatch(setCurrentChatId(resolvedChatId));
+                  }
                 }
                 dispatch(addNewMessage({
                   chatId: resolvedChatId,
+                  id: parsed.userMessage?.id,
                   content: parsed.userMessage?.content ?? message,
                   role: "user",
                 }));
 
-                dispatch(setCurrentChatId(resolvedChatId));
                 setStreamingChatId(resolvedChatId);
                 setIsStreaming(true);
+                setRequestStatus("Preparing answer…");
+                onAccepted?.();
               }
 
               if (parsed.type === "text-delta") {
+                if (!isWriting && parsed.delta) {
+                  isWriting = true;
+                  setRequestStatus("Writing answer…");
+                }
                 const partsArray = streamingPartsRef.current;
                 const lastPart = partsArray[partsArray.length - 1];
 
@@ -127,6 +151,10 @@ export const useChat = () => {
               }
 
               if (parsed.type === "tool-call-start") {
+                if (parsed.toolName === "internetSearch" && !isWriting) {
+                  activeSearches.add(parsed.toolCallId);
+                  setRequestStatus("Searching the web…");
+                }
                 const exists = streamingPartsRef.current.some(
                   (p) =>
                     p.type === "dynamic-tool" &&
@@ -185,6 +213,12 @@ export const useChat = () => {
                     p.toolCallId === parsed.toolCallId &&
                     p.state === "streaming",
                 );
+                const toolName = parsed.toolName ?? partsArray[activeToolIndex]?.toolName;
+                if (toolName === "internetSearch" && !isWriting) {
+                  activeSearches.delete(parsed.toolCallId);
+                  foundSources ||= hasSearchResults(parsed.result);
+                  if (!activeSearches.size) setRequestStatus(foundSources ? "Preparing answer…" : "No sources returned.");
+                }
                 if (activeToolIndex !== -1) {
                   partsArray[activeToolIndex] = {
                     ...partsArray[activeToolIndex],
@@ -217,7 +251,6 @@ export const useChat = () => {
               }
 
               if (parsed.type === "done") {
-                isDone = true;
                 const finalChatId = resolvedChatId || parsed.aiMessage?.chat;
 
                 if (frame) {
@@ -227,6 +260,7 @@ export const useChat = () => {
                 dispatch(
                   addNewMessage({
                     chatId: finalChatId,
+                    id: parsed.aiMessage?.id,
                     content: parsed.aiMessage?.content || "",
                     role: parsed.aiMessage?.role || "ai",
                     citations: parsed.citations || [],
@@ -240,7 +274,10 @@ export const useChat = () => {
                 setIsSending(false);
                 isSendingRef.current = false;
                 setStreamingChatId(null);
+                setRequestStatus("");
                 streamingPartsRef.current = [];
+                void reader.cancel().catch(() => {});
+                return;
               }
 
               if (parsed.type === "error") {
@@ -254,9 +291,7 @@ export const useChat = () => {
             if (done) break;
         }
 
-        if (!isDone) {
-          throw new Error("The response stream ended before completion.");
-        }
+        throw new Error("The response stream ended before completion.");
       } catch (error) {
         if (frame !== null) cancelAnimationFrame(frame);
         streamingPartsRef.current = [];
@@ -266,13 +301,14 @@ export const useChat = () => {
         setIsSending(false);
         isSendingRef.current = false;
         setStreamingChatId(null);
+        setRequestStatus("");
 
         // Pre-start failures leave no persisted user message on the backend,
         // so a Retry can safely re-send the same payload without doubling the
         // chat history. Once "start" arrived, the backend already wrote the
         // user message — retry is disabled to avoid duplicates.
-        if (!streamStarted && !isDone) {
-          setRetryPayload({ message, chatId: resolvedChatId, comparison });
+        if (!streamStarted) {
+          setRetryPayload({ message, chatId: resolvedChatId, comparison, onAccepted });
         }
 
         // Errors flow into the slice as { message, code } so ErrorBanner can
@@ -292,12 +328,13 @@ export const useChat = () => {
         dispatch(
           setError({
             message: error.message || "Connection lost. Please try again.",
-            code,
+            code: streamStarted ? "STREAM_INTERRUPTED" : code,
+            chatId: streamStarted ? resolvedChatId : undefined,
           }),
         );
       }
     },
-    [dispatch],
+    [dispatch, store],
   );
 
   // Re-sends `retryPayload`. Safe because the payload is only captured for
@@ -337,10 +374,10 @@ export const useChat = () => {
   }, [dispatch]);
 
   const handleOpenChat = useCallback(
-    async (chatId) => {
+    async (chatId, { refresh = false } = {}) => {
       dispatch(setCurrentChatId(chatId));
 
-      if (chats[chatId]?.messagesLoaded) {
+      if (!refresh && chats[chatId]?.messagesLoaded) {
         activeChatLoadRef.current = null;
         dispatch(setLoadingChatId(null));
         return;
@@ -363,6 +400,7 @@ export const useChat = () => {
         const { messages } = data;
 
         const formattedMessages = messages.map((msg) => ({
+          id: msg.id ?? msg._id,
           content: msg.content,
           role: msg.role,
           citations: msg.citations || [],
@@ -392,10 +430,9 @@ export const useChat = () => {
         dispatch(setDeletingChatId(chatId));
         await deleteChatApi({ chatId });
         dispatch(deleteChat({ chatId }));
-      } catch (error) {
-        dispatch(
-          setError(error.response?.data?.message || "Unable to delete chat."),
-        );
+        return true;
+      } catch {
+        return false;
       } finally {
         dispatch(setDeletingChatId(null));
       }
@@ -412,6 +449,7 @@ export const useChat = () => {
     isSending,
     streamingChatId,
     streamingParts,
+    requestStatus,
     retryPayload,
     retryLastMessage,
   };

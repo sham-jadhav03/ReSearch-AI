@@ -621,3 +621,18 @@ The code-block and citation styling is present in the current source:
 
 - The dashboard empty state opens an editable form with Brave Search, Tavily, and Exa, a monthly search count, and a USD budget. The chat client sends the structured inputs, retains them for safe pre-start retries, and uses the saved user-message text returned by the server.
 - The comparison table uses the existing Markdown and evidence renderers. Chromium verified editing the form, retrying the same payload after a simulated pre-start failure, opening evidence with Enter and tap, and reloading the comparison and a legacy conversation. The [fixture demo](../backend/evals/demo.md) includes a browser capture.
+
+### Conversation and evidence UI (2026-12-10)
+
+- The composer matches the API’s 4,000-character limit, including emoji presentation selectors. Pasted over-limit text remains editable. Suggestions fill and focus the draft, Escape closes the active overlay, and Enter during IME composition does not send. The draft clears when the server accepts it.
+- The transcript uses message IDs when merging accepted messages and saved history. The composer’s polite status follows SSE events, including an empty search. An interrupted answer offers to reopen saved history. Readers who scroll away from the latest answer keep their place while it finishes and can jump back when ready.
+- The transcript and composer share a reading width. Both themes use stronger muted-text contrast. The landing page includes a public example that uses the same citation dialog as the workspace. Evidence buttons distinguish passages from the same source. The mobile history drawer uses a native dialog for focus and Escape handling. Conversation deletion names the chat, focuses Cancel, and keeps the dialog open for a retry when deletion fails.
+- Run `npm run test:e2e` from `frontend/` after installing Playwright’s Chromium. Set `PLAYWRIGHT_CHANNEL=chrome` to use an installed copy of Chrome. The suite uses fixture authentication and deterministic server events.
+- Seven Chromium tests passed. They cover sign-in, editing and sending prompts, interruption recovery, evidence after reload, desktop and narrow viewport layouts, scroll position, and deletion. Axe scans passed on the landing page in both themes and on the evidence and delete dialogs exercised by the suite. Frontend lint and build and all 11 backend tests passed.
+
+### Visual refresh and deployment
+
+- The landing page puts account creation, sign-in, and the public evidence example up front. The workspace keeps the composer beside the starter prompts, gives search API comparison its own action, and keeps long account names inside the sidebar. Both themes share teal and indigo accents with legible reading surfaces.
+- The sign-in and registration pages use larger form controls. The registration confirmation can resend the verification email. Chromium covers that flow at a 320 px viewport as well as the original research flows.
+- The [production deployment instructions](../Readme.md#production-deployment) cover the single-origin Docker image, public URLs, HTTPS, and the health endpoint.
+- The Linux production image built successfully. An offline container smoke test verified direct navigation, hashed asset caching, JSON API fallbacks, the database health response, and the HTTPS Google OAuth redirect. Live provider credentials and public hosting are deployment inputs.

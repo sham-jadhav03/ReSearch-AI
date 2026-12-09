@@ -91,7 +91,7 @@ const MessageList = ({ messages }) => {
   return (
     <>
       {messages.map((message, index) => (
-        <MessageItem key={index} message={message} />
+        <MessageItem key={message.id ?? index} message={message} />
       ))}
     </>
   );

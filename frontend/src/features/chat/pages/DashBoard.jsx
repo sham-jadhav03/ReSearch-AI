@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, useMemo } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, useMemo } from "react";
 import { useNavigate } from "react-router";
 import { useChat } from "../hooks/useChat";
 import { useDispatch, useSelector } from "react-redux";
@@ -6,10 +6,11 @@ import { setCurrentChatId, setError } from "../state/chat.slices";
 import Sidebar from "../components/Sidebar";
 import ChatInput from "../components/ChatInput";
 import ErrorBanner from "../components/ErrorBanner";
+import DeleteChatDialog from "../components/DeleteChatDialog";
 import EmptyState from "../components/EmptyState";
 import { SUGGESTIONS } from "../shared/global";
 import MessageList from "../components/MessageList";
-import ThinkingIndicator from "../components/ThinkingIndicator";
+import { countMessageCharacters, MESSAGE_LIMIT } from "../shared/messageLength";
 import StreamingBubble from "../components/StreamingBubble";
 import "../styles/research-workspace.css";
 
@@ -20,6 +21,8 @@ const DashBoard = () => {
   const { streamingParts, isStreaming, handleGetChats } = chat;
 
   const [chatInput, setChatInput] = useState("");
+  const [chatToDelete, setChatToDelete] = useState(null);
+  const [historyNotice, setHistoryNotice] = useState("");
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(() => {
     try {
@@ -28,8 +31,9 @@ const DashBoard = () => {
       return false;
     }
   });
-  const [elapsedTime, setElapsedTime] = useState(0);
-  const messageEndRef = useRef(null);
+  const [scrollPosition, setScrollPosition] = useState(null);
+  const followLatestRef = useRef(true);
+  const previousChatRef = useRef(null);
   const scrollContainerRef = useRef(null);
   const textAreaRef = useRef(null);
 
@@ -50,53 +54,46 @@ const DashBoard = () => {
     [chats, currentChatId]
   );
 
-  // Smart auto-scroll logic
-  useEffect(() => {
+  useLayoutEffect(() => {
     const container = scrollContainerRef.current;
-    if (!container) return;
-
-    const isNearBottom =
-      container.scrollHeight - container.scrollTop - container.clientHeight <= 100;
-
-    if (isStreaming && chat.streamingChatId === currentChatId) {
-      if (isNearBottom) {
-        container.scrollTop = container.scrollHeight;
-      }
-    } else {
-      messageEndRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
+    if (previousChatRef.current !== currentChatId) {
+      previousChatRef.current = currentChatId;
+      followLatestRef.current = true;
     }
-  }, [currentMessages, streamingParts, isStreaming, chat.streamingChatId, currentChatId]);
+    if (container && followLatestRef.current) container.scrollTop = container.scrollHeight;
+  }, [currentMessages, streamingParts, currentChatId]);
+
+  const handleTranscriptScroll = (event) => {
+    const { scrollHeight, scrollTop, clientHeight } = event.currentTarget;
+    const following = scrollHeight - scrollTop - clientHeight <= 64;
+    followLatestRef.current = following;
+    setScrollPosition((previous) => {
+      if (following) return null;
+      return previous?.chatId === currentChatId ? previous : { chatId: currentChatId };
+    });
+  };
+
+  const jumpToLatest = () => {
+    const container = scrollContainerRef.current;
+    followLatestRef.current = true;
+    setScrollPosition(null);
+    container.scrollTop = container.scrollHeight;
+  };
 
   useEffect(() => {
     handleGetChats();
   }, [handleGetChats]);
 
-  // Stream elapsed-time ticker (seconds) — drives StreamingProgress stats.
-  // Reset lives in the cleanup (runs when isStreaming flips) rather than in the
-  // effect body, per react-hooks/set-state-in-effect.
-  useEffect(() => {
-    if (!isStreaming) return;
-    const start = Date.now();
-    const interval = setInterval(() => {
-      setElapsedTime(Math.floor((Date.now() - start) / 1000));
-    }, 1000);
-    return () => {
-      clearInterval(interval);
-      setElapsedTime(0);
-    };
-  }, [isStreaming]);
-
-  const handleSubmit = (e) => {
-    e?.preventDefault();
-
+  const handleSubmit = () => {
     const trimmedMessage = chatInput.trim();
-    if (!trimmedMessage || chat.isSending) {
-      return;
-    }
+    if (!trimmedMessage || chat.isSending || countMessageCharacters(chatInput) > MESSAGE_LIMIT) return;
+    setHistoryNotice("");
 
-    chat.handleSendMessage({ message: trimmedMessage, chatId: currentChatId });
-    setChatInput("");
-    if (textAreaRef.current) textAreaRef.current.style.height = "auto";
+    chat.handleSendMessage({
+      message: trimmedMessage,
+      chatId: currentChatId,
+      onAccepted: () => setChatInput((current) => current === chatInput ? "" : current),
+    });
   };
 
   const openChat = (chatId) => {
@@ -104,7 +101,8 @@ const DashBoard = () => {
   };
 
   const handleSuggestion = (text) => {
-    chat.handleSendMessage({ message: text, chatId: null });
+    setChatInput(text);
+    textAreaRef.current?.focus();
   };
 
   const handleComparison = (comparison) => {
@@ -113,7 +111,18 @@ const DashBoard = () => {
 
   const deleteChat = (e, chatId) => {
     e.stopPropagation();
-    chat.handleDeleteChat(chatId);
+    setHistoryNotice("");
+    setChatToDelete({ id: chatId, title: chats[chatId]?.title || "Untitled research" });
+  };
+
+  const confirmDeleteChat = async (chatId) => {
+    const deleted = await chat.handleDeleteChat(chatId);
+    if (deleted) {
+      setHistoryNotice("Conversation deleted.");
+      if (isMobileSidebarOpen) setIsMobileSidebarOpen(false);
+      else requestAnimationFrame(() => textAreaRef.current?.focus());
+    }
+    return deleted;
   };
 
   const startNewChat = useCallback(() => {
@@ -156,7 +165,8 @@ const DashBoard = () => {
   const isSendingCurrentChat =
     chat.isSending &&
     !isStreaming &&
-    (!chat.streamingChatId || chat.streamingChatId === currentChatId);
+    chat.streamingChatId === currentChatId;
+  const visibleRequestStatus = isSendingCurrentChat || isStreamingCurrentChat ? chat.requestStatus : "";
   const isEmpty =
     currentMessages.length === 0 &&
     !isStreamingCurrentChat &&
@@ -179,25 +189,25 @@ const DashBoard = () => {
         onToggleCollapsed={toggleSidebar}
       />
 
-      <section className="research-main">
+      <section className={`research-main${isEmpty ? " is-empty" : ""}`}>
         <header className="research-topbar">
           <button
             type="button"
             onClick={() => setIsMobileSidebarOpen(true)}
-            aria-label="Open sidebar"
+            aria-label="History"
+            aria-haspopup="dialog"
+            aria-controls="research-history-drawer"
             className="research-mobile-menu"
           >
-            <i className="ri-menu-line" />
+            <i className="ri-menu-line" aria-hidden="true" />
           </button>
           <div className="research-topbar__title">
             <span className="research-topbar__eyebrow">Research workspace</span>
-            <span className="research-topbar__session">{currentChatTitle || "Untitled research"}</span>
+            <span className="research-topbar__session">{currentChatTitle || "New conversation"}</span>
           </div>
-          <div className="research-mode-badge">
-            <span />
-            <i className="ri-global-line" aria-hidden="true" />
-            <span>Live web research</span>
-          </div>
+          <button type="button" onClick={startNewChat} aria-label="New research" className="research-mobile-menu">
+            <i className="ri-add-line" aria-hidden="true" />
+          </button>
         </header>
 
         {/* Error Banner — error may be a plain string (non-stream paths) or
@@ -208,12 +218,16 @@ const DashBoard = () => {
             errorCode={typeof error === "object" ? error.code : undefined}
             onDismiss={handleDismissError}
             onRetry={chat.retryPayload ? chat.retryLastMessage : undefined}
+            onReopen={error.chatId ? () => {
+              handleDismissError();
+              chat.handleOpenChat(error.chatId, { refresh: true });
+            } : undefined}
             onLogin={() => navigate("/login")}
           />
         )}
 
         {/* Messages */}
-        <div ref={scrollContainerRef} className="research-scroll">
+        <div ref={scrollContainerRef} className="research-scroll" onScroll={handleTranscriptScroll}>
           <div className="research-transcript">
             {/* Empty state */}
             {isEmpty && <EmptyState key={currentChatId} handleSuggestion={handleSuggestion} handleComparison={handleComparison} disabled={chat.isSending} />}
@@ -232,25 +246,20 @@ const DashBoard = () => {
               <MessageList messages={currentMessages} />
             )}
 
-            {/* Thinking dots — before first token */}
-            {isSendingCurrentChat && (
-              <ThinkingIndicator text="Connecting..." />
-            )}
-
-            {/* Streaming bubble */}
-            {isStreamingCurrentChat && (
-              <StreamingBubble
-                streamingParts={streamingParts}
-                elapsedTime={elapsedTime}
-              />
-            )}
-
-            <div ref={messageEndRef} />
+            {isStreamingCurrentChat && <StreamingBubble streamingParts={streamingParts} />}
           </div>
         </div>
 
         {/* Input Area */}
         <div className="research-composer">
+          <div className="research-composer-tools">
+            <span role="status" className="text-sm text-text-secondary">{visibleRequestStatus || historyNotice}</span>
+            {!isEmpty && scrollPosition?.chatId === currentChatId && (
+              <button type="button" onClick={jumpToLatest} className="research-jump-button">
+                Jump to latest <i className="ri-arrow-down-line" aria-hidden="true" />
+              </button>
+            )}
+          </div>
           <ChatInput
             chatInput={chatInput}
             setChatInput={setChatInput}
@@ -261,14 +270,8 @@ const DashBoard = () => {
           />
         </div>
       </section>
+      {chatToDelete && <DeleteChatDialog chat={chatToDelete} onDelete={confirmDeleteChat} onDismiss={() => setChatToDelete(null)} />}
 
-      {/* Blinking cursor keyframe */}
-      <style>{`
-        @keyframes blink {
-          0%, 100% { opacity: 1; }
-          50% { opacity: 0; }
-        }
-      `}</style>
     </main>
   );
 };
