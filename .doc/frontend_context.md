@@ -616,3 +616,8 @@ The code-block and citation styling is present in the current source:
 
 - Reserved Markdown source links remain plain text while the answer streams. The completion event supplies the finalized parts and passage citations, which the dashboard renders as numbered buttons. Each button opens the search excerpt, its title, available dates, and the original link. Parts-based and plain-content messages share evidence-link handling.
 - Frontend lint and build passed. A Chromium browser fixture covered separate excerpts from one source, click, tap, Enter, Escape, dates, reload, plain-content and legacy messages, and stream interruption. The fixture supplied chat history and SSE responses locally.
+
+### Search API comparison
+
+- The dashboard empty state opens an editable form with Brave Search, Tavily, and Exa, a monthly search count, and a USD budget. The chat client sends the structured inputs, retains them for safe pre-start retries, and uses the saved user-message text returned by the server.
+- The comparison table uses the existing Markdown and evidence renderers. Chromium verified editing the form, retrying the same payload after a simulated pre-start failure, opening evidence with Enter and tap, and reloading the comparison and a legacy conversation. The [fixture demo](../backend/evals/demo.md) includes a browser capture.

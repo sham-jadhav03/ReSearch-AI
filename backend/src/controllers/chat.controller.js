@@ -3,6 +3,8 @@ import chatModel from "../models/chat.model.js";
 import messageModel from "../models/message.model.js";
 import { generateResponse, generateChatTitle, buildContext } from "../services/ai.service.js";
 import { createUserMessage, createAiMessage } from "../services/message.service.js";
+import { generateComparison } from "../services/comparison.service.js";
+import { comparisonProviders } from "../ai/comparison-providers.js";
 
 class ChatAccessError extends Error {
   constructor(message) {
@@ -67,12 +69,14 @@ const resolveChat = async ({ chatId, userId, message, signal }) => {
 };
 
 /** Streams one agent run and persists its completed response. */
-const streamAndPersist = async ({ res, finalChatId, contextMessages, signal }) => {
+const streamAndPersist = async ({ res, finalChatId, contextMessages, comparison, signal }) => {
   const onChunk = (event) => {
     if (!signal.aborted) writeEvent(res, event);
   };
 
-  const { finalMessage, parts, citations } = await generateResponse(contextMessages, onChunk, signal);
+  const { finalMessage, parts, citations } = comparison
+    ? await generateComparison(comparison, onChunk, signal)
+    : await generateResponse(contextMessages, onChunk, signal);
   if (signal.aborted) return;
 
   const aiMessage = await createAiMessage({
@@ -93,7 +97,7 @@ const streamAndPersist = async ({ res, finalChatId, contextMessages, signal }) =
 };
 
 export const sendMessage = async (req, res) => {
-  const { message, chat: chatId } = req.body;
+  const { message, chat: chatId, comparison } = req.body;
   const userId = req.user.id;
 
   if (!message || typeof message !== "string" || !message.trim()) {
@@ -115,18 +119,21 @@ export const sendMessage = async (req, res) => {
   let stopHeartbeat = () => {};
 
   try {
+    const content = comparison
+      ? `Compare ${comparison.providerIds.map((id) => comparisonProviders[id].name).join(", ")} for ${comparison.monthlyRequests.toLocaleString("en-US")} basic web searches per month with a budget of $${comparison.budget.toFixed(2)} USD per month.`
+      : message;
     const { finalChatId, title, isNewChat } = await resolveChat({
       chatId,
       userId,
-      message,
+      message: content,
       signal: abortController.signal,
     });
 
     if (abortController.signal.aborted) return;
 
-    await createUserMessage({ chatId: finalChatId, content: message });
+    const userMessage = await createUserMessage({ chatId: finalChatId, content });
 
-    const contextMessages = buildContext(
+    const contextMessages = comparison ? undefined : buildContext(
       await messageModel
         .find({ chat: finalChatId, deletedAt: null })
         .select("role content parts")
@@ -138,12 +145,14 @@ export const sendMessage = async (req, res) => {
       type: "start",
       chatId: finalChatId,
       title: isNewChat ? title : undefined,
+      userMessage: streamMessage(userMessage),
     });
 
     await streamAndPersist({
       res,
       finalChatId,
       contextMessages,
+      comparison,
       signal: abortController.signal,
     });
   } catch (err) {

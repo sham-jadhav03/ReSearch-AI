@@ -8,19 +8,19 @@ const api = axios.create({
   withCredentials: true,
 });
 
-export const sendMessage = async ({ message, chatId }) => {
+export const sendMessage = async ({ message, chatId, comparison }) => {
   const response = await fetch(`${API_BASE_URL}/api/chat/message`, {
     method: "POST",
     credentials: "include",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ message, chat: chatId }),
+    body: JSON.stringify({ message, chat: chatId, comparison }),
   });
 
   if (!response.ok) {
     let errorMessage = `Request failed with status ${response.status}`;
     try {
       const errorBody = await response.json();
-      errorMessage = errorBody?.message || errorMessage;
+      errorMessage = errorBody?.message || errorBody?.errors?.[0]?.msg || errorMessage;
     } catch {
       // response body wasn't JSON (e.g. proxy error page) — fall back to status text
     }

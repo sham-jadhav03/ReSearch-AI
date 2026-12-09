@@ -118,7 +118,7 @@ export const buildMarkdownComponents = (citations = EMPTY_CITATIONS, streaming =
     <thead className="bg-surface-secondary font-medium text-text-primary">{children}</thead>
   ),
   th: ({ children }) => (
-    <th className="border-b border-border-default px-4 py-3 text-text-primary">{children}</th>
+    <th className="border-b border-border-default px-4 py-3 text-text-primary last:whitespace-nowrap">{children}</th>
   ),
   td: ({ children }) => (
     <td className="border-b border-border-default px-4 py-3 text-text-secondary">

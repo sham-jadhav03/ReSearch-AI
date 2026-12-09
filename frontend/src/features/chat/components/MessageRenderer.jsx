@@ -102,7 +102,7 @@ const createEnhancedMarkdownComponents = (citations = []) => {
     ),
     tbody: ({ children }) => <tbody className="divide-y divide-border-default">{children}</tbody>,
     th: ({ children }) => (
-      <th className="border-b border-border-default px-3 py-2 text-left font-medium text-text-primary">{children}</th>
+      <th className="border-b border-border-default px-3 py-2 text-left font-medium text-text-primary last:whitespace-nowrap">{children}</th>
     ),
     td: ({ children }) => (
       <td className="border-b border-border-default px-3 py-2 text-left text-text-secondary">{children}</td>

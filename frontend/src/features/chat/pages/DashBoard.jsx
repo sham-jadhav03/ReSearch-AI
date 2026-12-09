@@ -107,6 +107,10 @@ const DashBoard = () => {
     chat.handleSendMessage({ message: text, chatId: null });
   };
 
+  const handleComparison = (comparison) => {
+    chat.handleSendMessage({ message: "Compare search APIs", chatId: currentChatId, comparison });
+  };
+
   const deleteChat = (e, chatId) => {
     e.stopPropagation();
     chat.handleDeleteChat(chatId);
@@ -212,7 +216,7 @@ const DashBoard = () => {
         <div ref={scrollContainerRef} className="research-scroll">
           <div className="research-transcript">
             {/* Empty state */}
-            {isEmpty && <EmptyState handleSuggestion={handleSuggestion} />}
+            {isEmpty && <EmptyState key={currentChatId} handleSuggestion={handleSuggestion} handleComparison={handleComparison} disabled={chat.isSending} />}
 
             {isLoadingCurrentChat && (
               <div

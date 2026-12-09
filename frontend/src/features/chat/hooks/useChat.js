@@ -37,7 +37,7 @@ export const useChat = () => {
   const [retryPayload, setRetryPayload] = useState(null);
 
   const handleSendMessage = useCallback(
-    async ({ message, chatId }) => {
+    async ({ message, chatId, comparison }) => {
       if (isSendingRef.current) return;
       isSendingRef.current = true;
       let resolvedChatId = chatId;
@@ -53,7 +53,7 @@ export const useChat = () => {
       setIsStreaming(false);
 
       try {
-        const data = await sendMessage({ message, chatId: resolvedChatId });
+        const data = await sendMessage({ message, chatId: resolvedChatId, comparison });
 
           const reader = data.body.getReader();
           const decoder = new TextDecoder();
@@ -93,14 +93,12 @@ export const useChat = () => {
                       title: parsed.title,
                     }),
                   );
-                  dispatch(
-                    addNewMessage({
-                      chatId: resolvedChatId,
-                      content: message,
-                      role: "user",
-                    }),
-                  );
                 }
+                dispatch(addNewMessage({
+                  chatId: resolvedChatId,
+                  content: parsed.userMessage?.content ?? message,
+                  role: "user",
+                }));
 
                 dispatch(setCurrentChatId(resolvedChatId));
                 setStreamingChatId(resolvedChatId);
@@ -274,7 +272,7 @@ export const useChat = () => {
         // chat history. Once "start" arrived, the backend already wrote the
         // user message — retry is disabled to avoid duplicates.
         if (!streamStarted && !isDone) {
-          setRetryPayload({ message, chatId: resolvedChatId });
+          setRetryPayload({ message, chatId: resolvedChatId, comparison });
         }
 
         // Errors flow into the slice as { message, code } so ErrorBanner can

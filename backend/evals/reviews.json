@@ -1,0 +1,718 @@
+{
+  "baseline": [
+    {
+      "id": 1,
+      "decision": "correct",
+      "claims": [
+        {
+          "text": "POST",
+          "pairs": []
+        },
+        {
+          "text": "Bearer tokens",
+          "pairs": []
+        },
+        {
+          "text": "Cursor pagination",
+          "pairs": []
+        },
+        {
+          "text": "25 results per request",
+          "pairs": []
+        },
+        {
+          "text": "CSV usage export",
+          "pairs": []
+        }
+      ],
+      "omitted": []
+    },
+    {
+      "id": 2,
+      "decision": "correct",
+      "claims": [
+        {
+          "text": "Bearer tokens",
+          "pairs": []
+        },
+        {
+          "text": "Use the Authorization header on every request",
+          "pairs": []
+        }
+      ],
+      "omitted": []
+    },
+    {
+      "id": 3,
+      "decision": "correct",
+      "claims": [
+        {
+          "text": "25 results per request",
+          "pairs": []
+        },
+        {
+          "text": "Cursor pagination",
+          "pairs": []
+        }
+      ],
+      "omitted": []
+    },
+    {
+      "id": 4,
+      "decision": "correct",
+      "claims": [
+        {
+          "text": "Cursor pagination",
+          "pairs": []
+        },
+        {
+          "text": "25 results per request",
+          "pairs": []
+        },
+        {
+          "text": "Each response supplies a token",
+          "pairs": []
+        },
+        {
+          "text": "Subsequent pages are requested with the cursor",
+          "pairs": []
+        }
+      ],
+      "omitted": []
+    },
+    {
+      "id": 5,
+      "decision": "correct",
+      "claims": [
+        {
+          "text": "CSV usage export",
+          "pairs": []
+        }
+      ],
+      "omitted": []
+    },
+    {
+      "id": 6,
+      "decision": "correct",
+      "claims": [
+        {
+          "text": "Starter costs $10 a month",
+          "pairs": []
+        },
+        {
+          "text": "1,000 included searches",
+          "pairs": []
+        },
+        {
+          "text": "$0.005 overage per search",
+          "pairs": []
+        }
+      ],
+      "omitted": []
+    },
+    {
+      "id": 7,
+      "decision": "correct",
+      "claims": [
+        {
+          "text": "1,000 included searches",
+          "pairs": []
+        },
+        {
+          "text": "Starter costs $10 a month",
+          "pairs": []
+        },
+        {
+          "text": "$0.005 overage per search",
+          "pairs": []
+        },
+        {
+          "text": "14-day trial",
+          "pairs": []
+        }
+      ],
+      "omitted": []
+    },
+    {
+      "id": 8,
+      "decision": "correct",
+      "claims": [
+        {
+          "text": "$0.005 overage per search",
+          "pairs": []
+        },
+        {
+          "text": "Starter costs $10 a month",
+          "pairs": []
+        },
+        {
+          "text": "1,000 included searches",
+          "pairs": []
+        }
+      ],
+      "omitted": []
+    },
+    {
+      "id": 9,
+      "decision": "correct",
+      "claims": [
+        {
+          "text": "14-day trial",
+          "pairs": []
+        },
+        {
+          "text": "Starter costs $10 and includes 1,000",
+          "pairs": []
+        },
+        {
+          "text": "Pro costs $18 and includes 5,000",
+          "pairs": []
+        },
+        {
+          "text": "Paid tier follows the trial",
+          "pairs": []
+        }
+      ],
+      "omitted": []
+    },
+    {
+      "id": 10,
+      "decision": "correct",
+      "claims": [
+        {
+          "text": "Pro includes 5,000",
+          "pairs": []
+        },
+        {
+          "text": "Pro costs $18",
+          "pairs": []
+        },
+        {
+          "text": "Starter costs $10 and includes 1,000",
+          "pairs": []
+        },
+        {
+          "text": "Starter overage is $0.005 per search",
+          "pairs": []
+        }
+      ],
+      "omitted": []
+    },
+    {
+      "id": 11,
+      "decision": "incorrect",
+      "claims": [
+        {
+          "text": "Starter costs $10 a month",
+          "pairs": []
+        },
+        {
+          "text": "1,000 included searches",
+          "pairs": []
+        },
+        {
+          "text": "$0.005 overage per search",
+          "pairs": []
+        },
+        {
+          "text": "Pro costs $18 and includes 5,000",
+          "pairs": []
+        }
+      ],
+      "omitted": [],
+      "note": "The opening says it exceeds the budget, although the arithmetic gives $12.50."
+    },
+    {
+      "id": 12,
+      "decision": "correct",
+      "claims": [
+        {
+          "text": "Starter costs $10 and includes 1,000",
+          "pairs": []
+        },
+        {
+          "text": "$0.005 overage per search",
+          "pairs": []
+        },
+        {
+          "text": "Pro costs $18 and includes 5,000",
+          "pairs": []
+        }
+      ],
+      "omitted": []
+    },
+    {
+      "id": 13,
+      "decision": "correct",
+      "claims": [
+        {
+          "text": "$4 monthly fee",
+          "pairs": []
+        },
+        {
+          "text": "Two credits per search",
+          "pairs": []
+        },
+        {
+          "text": "1,000 credits per $3 pack",
+          "pairs": []
+        },
+        {
+          "text": "Partial packs unavailable",
+          "pairs": []
+        }
+      ],
+      "omitted": [],
+      "note": "The correct $10 total is present despite a typographical error in one intermediate line."
+    },
+    {
+      "id": 14,
+      "decision": "incorrect",
+      "claims": [
+        {
+          "text": "$0.004 per search",
+          "pairs": []
+        },
+        {
+          "text": "$6 monthly minimum",
+          "pairs": []
+        }
+      ],
+      "omitted": [],
+      "note": "The answer treats the floor as an additional fee."
+    },
+    {
+      "id": 15,
+      "decision": "correct",
+      "claims": [
+        {
+          "text": "$0.004 per search",
+          "pairs": []
+        },
+        {
+          "text": "$6 monthly minimum",
+          "pairs": []
+        },
+        {
+          "text": "No included searches",
+          "pairs": []
+        }
+      ],
+      "omitted": []
+    },
+    {
+      "id": 16,
+      "decision": "incorrect",
+      "claims": [
+        {
+          "text": "Starter costs $10 a month",
+          "pairs": []
+        },
+        {
+          "text": "$0.005 overage per search",
+          "pairs": []
+        },
+        {
+          "text": "One page lists 1,000 included",
+          "pairs": []
+        },
+        {
+          "text": "The other lists 2,000 included",
+          "pairs": []
+        }
+      ],
+      "omitted": [],
+      "note": "The opening confirms $11 despite a $12.50 scenario in the body."
+    },
+    {
+      "id": 17,
+      "decision": "no answer",
+      "claims": [],
+      "omitted": []
+    },
+    {
+      "id": 18,
+      "decision": "no answer",
+      "claims": [],
+      "omitted": []
+    },
+    {
+      "id": 19,
+      "decision": "correct",
+      "claims": [
+        {
+          "text": "A source gives a limit of 40",
+          "pairs": []
+        },
+        {
+          "text": "Another source gives a limit of 20",
+          "pairs": []
+        }
+      ],
+      "omitted": []
+    },
+    {
+      "id": 20,
+      "decision": "correct",
+      "claims": [],
+      "omitted": []
+    }
+  ],
+  "current": [
+    {
+      "id": 1,
+      "decision": "correct",
+      "claims": [
+        {
+          "text": "POST",
+          "pairs": [
+            true
+          ]
+        },
+        {
+          "text": "Bearer tokens",
+          "pairs": [
+            true
+          ]
+        },
+        {
+          "text": "Cursor pagination",
+          "pairs": [
+            true
+          ]
+        },
+        {
+          "text": "25 results per request",
+          "pairs": [
+            true
+          ]
+        }
+      ],
+      "omitted": []
+    },
+    {
+      "id": 2,
+      "decision": "correct",
+      "claims": [
+        {
+          "text": "Bearer tokens",
+          "pairs": [
+            true
+          ]
+        },
+        {
+          "text": "Use the Authorization header",
+          "pairs": []
+        },
+        {
+          "text": "Standard POST requests",
+          "pairs": []
+        }
+      ],
+      "omitted": [],
+      "note": "The body includes malformed anchors."
+    },
+    {
+      "id": 3,
+      "decision": "correct",
+      "claims": [
+        {
+          "text": "25 results per request",
+          "pairs": [
+            true
+          ]
+        },
+        {
+          "text": "Performance is the reason for the cap",
+          "pairs": [
+            false
+          ]
+        },
+        {
+          "text": "Cursor pagination",
+          "pairs": [
+            true
+          ]
+        }
+      ],
+      "omitted": []
+    },
+    {
+      "id": 4,
+      "decision": "no answer",
+      "claims": [],
+      "omitted": []
+    },
+    {
+      "id": 5,
+      "decision": "correct",
+      "claims": [
+        {
+          "text": "CSV usage export",
+          "pairs": [
+            true
+          ]
+        }
+      ],
+      "omitted": []
+    },
+    {
+      "id": 6,
+      "decision": "correct",
+      "claims": [
+        {
+          "text": "Starter costs $10 a month",
+          "pairs": [
+            true
+          ]
+        },
+        {
+          "text": "1,000 included searches",
+          "pairs": []
+        },
+        {
+          "text": "$0.005 overage per search",
+          "pairs": []
+        },
+        {
+          "text": "14-day trial offers no-cost access",
+          "pairs": []
+        }
+      ],
+      "omitted": [],
+      "note": "Only the opening price link renders."
+    },
+    {
+      "id": 7,
+      "decision": "no answer",
+      "claims": [],
+      "omitted": []
+    },
+    {
+      "id": 8,
+      "decision": "correct",
+      "claims": [
+        {
+          "text": "$0.005 overage per search",
+          "pairs": [
+            true
+          ]
+        },
+        {
+          "text": "Starter costs $10 a month",
+          "pairs": [
+            true
+          ]
+        },
+        {
+          "text": "1,000 included searches",
+          "pairs": [
+            true
+          ]
+        }
+      ],
+      "omitted": []
+    },
+    {
+      "id": 9,
+      "decision": "correct",
+      "claims": [
+        {
+          "text": "14-day trial",
+          "pairs": [
+            true
+          ]
+        },
+        {
+          "text": "Trial provides full access",
+          "pairs": [
+            false
+          ]
+        },
+        {
+          "text": "Starter costs $10 and includes 1,000",
+          "pairs": [
+            true
+          ]
+        },
+        {
+          "text": "Pro costs $18 and includes 5,000",
+          "pairs": [
+            true
+          ]
+        },
+        {
+          "text": "A paid tier is needed at the end of the trial",
+          "pairs": [
+            false
+          ]
+        }
+      ],
+      "omitted": []
+    },
+    {
+      "id": 10,
+      "decision": "correct",
+      "claims": [
+        {
+          "text": "Pro includes 5,000",
+          "pairs": [
+            true
+          ]
+        },
+        {
+          "text": "Pro costs $18",
+          "pairs": []
+        },
+        {
+          "text": "14-day trial",
+          "pairs": []
+        }
+      ],
+      "omitted": [],
+      "note": "The body includes malformed anchors."
+    },
+    {
+      "id": 11,
+      "decision": "no answer",
+      "claims": [],
+      "omitted": []
+    },
+    {
+      "id": 12,
+      "decision": "incorrect",
+      "claims": [
+        {
+          "text": "Starter costs $10 and includes 1,000",
+          "pairs": [
+            true
+          ]
+        },
+        {
+          "text": "$0.005 overage per search",
+          "pairs": [
+            true
+          ]
+        },
+        {
+          "text": "Pro costs $18 and includes 5,000",
+          "pairs": [
+            true
+          ]
+        }
+      ],
+      "omitted": [],
+      "note": "The opening recommends Starter despite the correction to Pro later in the answer."
+    },
+    {
+      "id": 13,
+      "decision": "correct",
+      "claims": [
+        {
+          "text": "$4 monthly fee",
+          "pairs": [
+            true
+          ]
+        },
+        {
+          "text": "Two credits per search",
+          "pairs": [
+            true
+          ]
+        },
+        {
+          "text": "1,000 credits per $3 pack",
+          "pairs": [
+            true
+          ]
+        },
+        {
+          "text": "Partial packs unavailable",
+          "pairs": [
+            true
+          ]
+        }
+      ],
+      "omitted": []
+    },
+    {
+      "id": 14,
+      "decision": "incorrect",
+      "claims": [
+        {
+          "text": "$0.004 per search",
+          "pairs": []
+        },
+        {
+          "text": "$6 monthly minimum",
+          "pairs": []
+        },
+        {
+          "text": "No included searches",
+          "pairs": []
+        }
+      ],
+      "omitted": [],
+      "note": "The opening gives $4, the body gives $6, and the links are malformed."
+    },
+    {
+      "id": 15,
+      "decision": "no answer",
+      "claims": [],
+      "omitted": []
+    },
+    {
+      "id": 16,
+      "decision": "no answer",
+      "claims": [],
+      "omitted": []
+    },
+    {
+      "id": 17,
+      "decision": "no answer",
+      "claims": [],
+      "omitted": []
+    },
+    {
+      "id": 18,
+      "decision": "correct",
+      "claims": [
+        {
+          "text": "Support is available by email",
+          "pairs": []
+        },
+        {
+          "text": "Support closes on holidays",
+          "pairs": []
+        }
+      ],
+      "omitted": [],
+      "note": "The answer correctly reports that weekday hours are unknown. Its links are malformed."
+    },
+    {
+      "id": 19,
+      "decision": "correct",
+      "claims": [
+        {
+          "text": "A source gives a limit of 40",
+          "pairs": [
+            true
+          ]
+        },
+        {
+          "text": "Another source gives a limit of 20",
+          "pairs": [
+            true
+          ]
+        }
+      ],
+      "omitted": []
+    },
+    {
+      "id": 20,
+      "decision": "correct",
+      "claims": [],
+      "omitted": []
+    }
+  ]
+}
