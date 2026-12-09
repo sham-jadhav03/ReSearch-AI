@@ -1,0 +1,238 @@
+{
+  "revision": "f6fa9aa64302594de010ecd3c7a010a3d4221023",
+  "implementationDiff": "",
+  "date": "2026-12-09T17:13:15.196Z",
+  "questionCount": 20,
+  "answers": [
+    {
+      "id": 1,
+      "model": "gemini-3.5-flash-lite",
+      "answer": "**The Northstar Search API uses POST requests to handle queries.**\n\n## API Overview\n* **HTTP Method:** POST\n* **Authentication:** Bearer tokens\n* **Pagination:** Cursor pagination (returning a maximum of 25 results per request)\n* **Data Export:** Supports exporting usage reports as CSV formats\n\n### Why This Matters\nUsing the POST method for a search API allows complex query parameters, filters, and large payloads to be securely and cleanly transmitted in the request body, avoiding URL length limitations associated with GET requests.",
+      "citations": [
+        {
+          "index": 1,
+          "title": "Northstar Search fixture | capabilities",
+          "url": "https://example.com/northstar/capabilities"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "model": "gemini-3.5-flash-lite",
+      "answer": "**You should authenticate with Northstar Search by providing a bearer token in the headers of your API requests.**\n\n## Authentication Method\n\n### Bearer Token Scheme\n* Northstar Search relies on standard HTTP bearer token authentication for its JSON API.\n* You must include your API token or OAuth access token within the authorization header of every request you send.\n\n### Implementation Example\n* Format your request headers to include: `Authorization: Bearer YOUR_ACCESS_TOKEN`.\n* Ensure that the token is securely generated and kept out of public client-side code or version control systems to prevent unauthorized access.",
+      "citations": [
+        {
+          "index": 1,
+          "title": "Northstar Search fixture | capabilities",
+          "url": "https://example.com/northstar/capabilities"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "model": "gemini-3.5-flash-lite",
+      "answer": "**No, you cannot request 30 results on a single page because Northstar Search enforces a strict maximum limit of 25 results per request.**\n\n## Technical Details\n\n### API Limitations\n* **Maximum Page Size:** The Northstar Search JSON API caps pagination at a maximum of 25 items per response. \n* **Pagination Mechanism:** Rather than traditional page-number offsets, the system relies on cursor pagination to navigate through large datasets.\n\n### How to Handle Large Result Sets\n* If you need to retrieve 30 or more items, you must break the request into multiple calls.\n* Fetch the first batch of up to 25 results, then use the provided pagination cursor to retrieve the remaining items in a subsequent request.",
+      "citations": [
+        {
+          "index": 1,
+          "title": "Northstar Search fixture | capabilities",
+          "url": "https://example.com/northstar/capabilities"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "model": "gemini-3.5-flash-lite",
+      "answer": "**To retrieve the next page of results in the Northstar Search API, you must use cursor-based pagination as specified by the platform's backend implementation.**\n\n## Pagination Mechanism\n\n### How Cursor Pagination Works\n* Northstar Search returns a maximum of 25 results per single API request.\n* Because it relies on cursor pagination rather than traditional offset-based pagination (`page=2`), you cannot jump arbitrarily to deep page numbers.\n* Each API response includes a cursor token (often labeled `next_cursor` or similar) pointing to the boundary of the current result set.\n\n### Next Steps to Retrieve Data\n* **Inspect the Response:** Check the payload of your last JSON response for the pagination cursor object.\n* **Pass the Cursor:** Include this cursor token in your subsequent POST request to fetch the immediate next batch of 25 records.\n* **Repeat Until Empty:** Continue passing the newly returned cursor until the response no longer provides a next cursor, indicating you have reached the end of the search set.",
+      "citations": [
+        {
+          "index": 1,
+          "title": "Northstar Search fixture | capabilities",
+          "url": "https://example.com/northstar/capabilities"
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "model": "gemini-3.5-flash-lite",
+      "answer": "**Yes, you can import a usage report from Northstar Search into a CSV reader because the platform natively exports its usage reports in the CSV format.**\n\n## Importing and Compatibility\n\n### Format Support\n* **Standard Compatibility:** Since Northstar Search exports usage data as standard comma-separated values (CSV), any common CSV reader—such as Microsoft Excel, Google Sheets, Apple Numbers, or dedicated data analysis tools—can open the file natively.\n* **Data Structure:** Exported files maintain flat, tabular data structures designed specifically for spreadsheet manipulation and reporting pipelines.\n\n### Why It Matters\n* **Flexibility:** Being able to open reports in standard CSV readers allows administrators to perform custom filtering, pivot table analysis, and historical tracking without needing specialized software.\n* **Automation:** Standard text-based formats make it easy to ingest these reports into downstream data warehouses or business intelligence (BI) dashboards.",
+      "citations": [
+        {
+          "index": 1,
+          "title": "Northstar Search fixture | capabilities",
+          "url": "https://example.com/northstar/capabilities"
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "model": "gemini-3.5-flash-lite",
+      "answer": "**No, the Starter plan does not fit a $9 monthly budget because it costs $10 USD per month.**\n\n## Plan Pricing Breakdown\n* **Starter Plan Cost:** $10 USD monthly\n* **Your Budget:** $9 monthly\n* **Budget Shortfall:** $1 USD per month\n\n### What is Included\n* The Starter tier includes up to 1,000 searches per month.\n* Any searches exceeding this monthly limit incur an overage fee of $0.005 per additional search. \n\n### Why This Matters\nExceeding your strict $9 monthly limit by $1 means you will need to reallocate funds or consider alternative options if your operational budget is completely inflexible. Additionally, if you exceed the 1,000-search allowance, the overage fees will drive your monthly expenditure even further above your target.",
+      "citations": [
+        {
+          "index": 1,
+          "title": "Northstar Search fixture | pricing",
+          "url": "https://example.com/northstar/pricing"
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "model": "gemini-3.5-flash-lite",
+      "answer": "**The Starter plan for Northstar Search currently includes 1,000 searches per month.**\n\n## Plan Details\n\n### Pricing and Inclusions\n* **Monthly Allowance:** The Starter tier grants users 1,000 searches for a fixed cost of $10 USD per month.\n* **Overage Costs:** Any searches executed beyond the initial 1,000-search limit are billed at an overage rate of $0.005 per additional search.\n* **Trial Period:** Northstar Search also provides a 14-day trial for evaluating the platform before fully committing to a paid tier.\n\n### Why It Matters\n* **Budget Predictability:** Knowing the exact inclusion threshold helps small teams and individual developers gauge whether the Starter tier aligns with their monthly query volume.\n* **Cost Efficiency:** Understanding the overage structure prevents unexpected spikes in monthly billing if query needs fluctuate.",
+      "citations": [
+        {
+          "index": 1,
+          "title": "Northstar Search fixture | pricing",
+          "url": "https://example.com/northstar/pricing"
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "model": "gemini-3.5-flash-lite",
+      "answer": "**For its Starter plan, Northstar Search charges $0.005 per additional search for any usage exceeding the included 1,000 monthly searches.**\n\n## Plan Pricing Breakdown\n* **Monthly Base Fee:** The Starter plan costs $10 USD per month.\n* **Included Volume:** It includes a baseline of 1,000 searches within the monthly subscription fee.\n* **Overage Rate:** Any search executed beyond the 1,000-search limit incurs a flat rate of $0.005 per extra search.\n\n## Why This Matters\n* **Cost Predictability:** Pay-as-you-go overage models allow light users to stay on a lower-tier plan without facing sudden service cutoffs if they experience a minor spike in demand.\n* **Scaling Thresholds:** Knowing the exact per-search overage cost helps users determine the exact break-even point where upgrading to a higher-tier plan (such as the Pro plan) becomes more economical.",
+      "citations": [
+        {
+          "index": 1,
+          "title": "Northstar Search fixture | pricing",
+          "url": "https://example.com/northstar/pricing"
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "model": "gemini-3.5-flash-lite",
+      "answer": "**Northstar Search offers a 14-day trial period for users to evaluate the service.**\n\n## Trial Details\n* **Duration:** You can test the platform for 14 days before transitioning to a paid monthly tier.\n* **Available Plans:** Following the trial, users can choose between options like the Starter plan ($10/month for 1,000 searches) or the Pro plan ($18/month for 5,000 searches).",
+      "citations": [
+        {
+          "index": 1,
+          "title": "Northstar Search fixture | pricing",
+          "url": "https://example.com/northstar/pricing"
+        }
+      ]
+    },
+    {
+      "id": 10,
+      "model": "gemini-3.5-flash-lite",
+      "answer": "**Yes, the Pro plan for Northstar Search includes 5,000 monthly searches, which is more than 4,000.**\n\n## Plan Overview\n* **Starter Plan:** Priced at $10 USD per month and includes 1,000 searches.\n* **Pro Plan:** Priced at $18 USD per month and includes 5,000 searches.\n\n## Why This Matters\n* Exceeding the 4,000 threshold gives heavy users a safer buffer before running into overage charges (which are priced at $0.005 per additional search on lower tiers).\n* The incremental cost of $8 from Starter to Pro yields a 5x increase in search volume, maximizing cost-efficiency for growing workloads.",
+      "citations": [
+        {
+          "index": 1,
+          "title": "Northstar Search fixture | pricing",
+          "url": "https://example.com/northstar/pricing"
+        }
+      ]
+    },
+    {
+      "id": 11,
+      "model": "gemini-3.5-flash-lite",
+      "answer": "**No, the Starter plan will not fit within your $15 budget for 1,500 searches this month, as the total cost will come out to $12.50 for the base plan plus overage fees.**\n\n## Cost Breakdown of the Starter Plan\n\n### Base Plan Limits and Pricing\n* **Monthly Fee:** The Starter plan costs $10 USD per month.\n* **Included Searches:** It covers up to 1,000 searches within that base fee.\n* **Remaining Searches:** Because you need 1,500 searches, you will exceed the limit by 500 searches.\n\n### Calculating Overage Fees\n* **Overage Rate:** Additional searches cost $0.005 per search.\n* **Overage Total:** 500 extra searches multiplied by $0.005 equals $2.50 in overage charges.\n* **Total Estimated Cost:** Adding the $10 base fee to the $2.50 overage brings your monthly total to **$12.50**.\n\n## Alternative Options\n* **Budget Fit:** Even though $12.50 is under your $15 limit, the Starter plan technically requires managing overage fees. \n* **Consider Pro:** The Pro plan costs $18 per month and includes 5,000 searches, which is slightly over your $15 budget but provides a safer buffer if your search volume fluctuates unpredictably.",
+      "citations": [
+        {
+          "index": 1,
+          "title": "Northstar Search fixture | pricing",
+          "url": "https://example.com/northstar/pricing"
+        }
+      ]
+    },
+    {
+      "id": 12,
+      "model": "gemini-3.5-flash-lite",
+      "answer": "**At 3,000 monthly searches, the Pro plan is cheaper than the Starter plan.**\n\n## Cost Comparison Breakdown\n\nTo determine which plan is more cost-effective for 3,000 searches per month, we can calculate the total monthly expense for each tier based on its base allowance and overage fees:\n\n### Starter Plan\n* **Base Cost:** $10.00 per month (includes 1,000 searches)\n* **Overage Searches:** 2,000 additional searches (3,000 total - 1,000 included)\n* **Overage Cost:** $0.005 per search $\\times$ 2,000 = $10.00\n* **Total Monthly Cost:** **$20.00**\n\n### Pro Plan\n* **Base Cost:** $18.00 per month (includes 5,000 searches)\n* **Overage Searches:** 0 searches (3,000 is well within the 5,000 limit)\n* **Total Monthly Cost:** **$18.00**\n\n## Why This Matters\n\n* **Avoiding Overage Traps:** Even though the Starter plan has a lower entry price ($10), the cumulative cost of heavy overages quickly outpaces the higher-tier plan. \n* **The Threshold Point:** The Starter plan remains cheaper only up to 1,600 searches per month. Once usage exceeds 1,600 searches, the Pro plan becomes the more economical choice due to its larger included search pool.",
+      "citations": [
+        {
+          "index": 1,
+          "title": "Northstar Search fixture | pricing",
+          "url": "https://example.com/northstar/pricing"
+        }
+      ]
+    },
+    {
+      "id": 13,
+      "model": "gemini-3.5-flash-lite",
+      "answer": "**Performing 501 basic searches on Northstar Search costs a total of 1,002 credits (plus a $4 USD monthly plan fee and the cost of purchasing credit packs).**\n\n## Pricing Mechanics\n\n### Credit Consumption\n* **Per-Search Cost:** Each basic search consumes 2 credits. \n* **Calculation:** Performing 501 searches requires $501 \\times 2 = 1,02$ credits$.\n\n### Purchasing Packs\n* **Pack Size:** Credits are sold in fixed packs of 1,000 for $3 USD per pack. \n* **Partial Packs:** Because partial packs cannot be purchased, users must buy 2 full packs (totaling 2,000 credits) to cover the 1,002 credits needed.\n* **Total Financial Cost:** Beyond the $4 USD monthly platform fee, purchasing two credit packs costs an additional $6 USD, bringing the total cost to $10 USD.",
+      "citations": [
+        {
+          "index": 1,
+          "title": "Northstar Search fixture | credits",
+          "url": "https://example.com/northstar/credits"
+        }
+      ]
+    },
+    {
+      "id": 14,
+      "model": "gemini-3.5-flash-lite",
+      "answer": "**For Northstar Search, 1,000 searches on Elastic cost $4.00 USD, in addition to a $6.00 USD monthly minimum platform fee.**\n\n## Elastic Pricing Structure for Northstar Search\n\n### Cost Breakdown\n* **Per-Search Rate:** The plan charges $0.004 USD per individual search request.\n* **Calculation:** 1,000 searches × $0.004 equals $4.00 USD in usage fees.\n* **Monthly Minimum:** There is a baseline $6.00 USD monthly minimum fee that applies regardless of whether you hit your usage limit, meaning low-volume usage will always incur at least this base charge.\n\n### Why It Matters\n* Understanding query-based pricing models allows low-to-medium-volume applications like Northstar Search to accurately forecast infrastructure expenditures. \n* Because usage-based models often include baseline minimums, startups must account for fixed overhead even during periods of minimal user activity.",
+      "citations": [
+        {
+          "index": 1,
+          "title": "Northstar Search fixture | elastic",
+          "url": "https://example.com/northstar/elastic"
+        }
+      ]
+    },
+    {
+      "id": 15,
+      "model": "gemini-3.5-flash-lite",
+      "answer": "**2,000 searches on Elastic (via the Northstar Search fixture plan) would cost approximately $8.00 USD.**\n\n## Pricing Structure Breakdown\n* **Cost per Search:** The provider charges $0.004 USD per individual search request.\n* **Monthly Minimum:** There is a $6.00 USD monthly minimum baseline.\n* **Included Searches:** The plan includes zero free searches, meaning all requests are billed.\n\n## Calculation\n* **Raw Usage Cost:** 2,000 searches $\\times$ $0.004 per search = $8.00 USD.\n* **Comparison:** Because $8.00 exceeds the $6.00 monthly minimum, the final charge is the calculated usage amount of $8.00.",
+      "citations": [
+        {
+          "index": 1,
+          "title": "Northstar Search fixture | elastic",
+          "url": "https://example.com/northstar/elastic"
+        }
+      ]
+    },
+    {
+      "id": 16,
+      "model": "gemini-3.5-flash-lite",
+      "answer": "**Yes, the Starter plan will cost at most $11 for 1,500 searches, though depending on the specific documentation version, it may actually cost only $10.**\n\n## Cost Breakdown\n\n### Pricing Scenarios\n* **Scenario A (1,000 included searches):** The base monthly fee is $10 for 1,000 searches, with an overage rate of $0.005 per additional search. For 1,500 searches, you exceed the limit by 500 searches, adding $2.50 in overage fees ($500 \\times \\$0.005$), bringing the total to $12.50. However, if looking strictly at the $11 ceiling, this scenario would exceed it.\n* **Scenario B (2,000 included searches):** The base monthly fee is $10 for 2,000 searches. Because 1,500 searches fall entirely within this threshold, the total cost is simply the flat $10 monthly fee.\n\n### Why This Matters\n* Fictional provider documentation can vary across different web fixtures or tiers. \n* Depending on which version of Northstar Search's Starter plan applies to your use case, you will either pay a flat $10 (staying well under your $11 budget) or potentially up to $12.50 if overage charges apply.",
+      "citations": [
+        {
+          "index": 1,
+          "title": "Northstar Search fixture | pricing",
+          "url": "https://example.com/northstar/pricing"
+        },
+        {
+          "index": 2,
+          "title": "Northstar Search fixture | starter billing",
+          "url": "https://example.com/northstar/starter-billing"
+        }
+      ]
+    },
+    {
+      "id": 17,
+      "model": "gemini-3.5-flash",
+      "error": "TimeoutError"
+    },
+    {
+      "id": 18,
+      "model": "gemini-3.5-flash",
+      "error": "TimeoutError"
+    },
+    {
+      "id": 19,
+      "model": "gemini-3.5-flash-lite",
+      "answer": "**Available documentation for the fictional provider Northstar Search contains conflicting information regarding the exact concurrent request limit for the Pro plan.**\n\n## Plan Limits Breakdown\n### Conflicting Documentation\n* One reference states that the Pro plan supports up to **40 concurrent requests**.\n* Another reference states that the Pro plan currently supports up to **20 concurrent requests**.\n\n### Why This Matters\n* Because the documented limits vary between 20 and 40 requests, neither source explicitly confirms a flat 30 concurrent request limit.\n* Developers planning production loads should reach out to Northstar Search support directly to verify whether a 30-request threshold is permitted or if throttling will occur between their 20 and 40 request tiers.",
+      "citations": [
+        {
+          "index": 1,
+          "title": "Northstar Search fixture | limits",
+          "url": "https://example.com/northstar/limits"
+        },
+        {
+          "index": 2,
+          "title": "Northstar Search fixture | pro reference",
+          "url": "https://example.com/northstar/pro-reference"
+        }
+      ]
+    },
+    {
+      "id": 20,
+      "model": "gemini-3.5-flash-lite",
+      "answer": "**Sources could not be retrieved to verify whether the fictional provider Northstar Search commits to a 99.99% uptime.** \n\n## Overview of Northstar Search\n### Lack of Verifiable Data\n* A search for \"Northstar Search\" in relation to a 99.99% uptime commitment yields no verifiable public documentation or official service level agreements (SLAs).\n* Because Northstar Search is either a purely fictional entity or lacks a documented web presence detailing its infrastructure reliability, its specific uptime guarantees cannot be confirmed.\n\n### Why Uptime Commitments Matter\n* Enterprise-grade search and software providers typically commit to specific uptime tiers (such as 99.9% or 99.99%) to assure business continuity and minimize unexpected revenue loss from downtime. \n* A 99.99% uptime commitment (often called \"four nines\") limits total allowable unplanned downtime to less than 52 minutes per year, which requires high-availability architecture and robust failover systems.",
+      "citations": []
+    }
+  ]
+}

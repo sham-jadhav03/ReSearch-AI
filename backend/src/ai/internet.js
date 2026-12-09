@@ -1,13 +1,5 @@
-import { z } from "zod";
 import { tavily } from "./model.js";
-
-export const internetSearchSourceSchema = z.object({
-  title: z.string(),
-  url: z.string().url(),
-  content: z.string(),
-});
-
-export const internetSearchOutSchema = z.array(internetSearchSourceSchema);
+import { buildSearchPassages } from "./passages.js";
 
 export const internetSearch = async ({ query }) => {
   try {
@@ -16,15 +8,7 @@ export const internetSearch = async ({ query }) => {
       searchDepth: "advanced",
     });
 
-    const sources = (results.results ?? [])
-      .filter((item) => typeof item.url === "string" && item.url)
-      .map((item) => ({
-        title: item.title || "Untitled source",
-        url: item.url,
-        content: item.content?.slice(0, 500) ?? "",
-      }));
-
-    return JSON.stringify(sources);
+    return JSON.stringify(buildSearchPassages(results.results ?? []));
   } catch (err) {
     console.error("internetSearch failed:", err);
     return JSON.stringify([]);

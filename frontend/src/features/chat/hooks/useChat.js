@@ -43,6 +43,7 @@ export const useChat = () => {
       let resolvedChatId = chatId;
       let isDone = false;
       let streamStarted = false;
+      let frame = null;
 
       dispatch(setError(null));
       setIsSending(true);
@@ -56,7 +57,6 @@ export const useChat = () => {
 
           const reader = data.body.getReader();
           const decoder = new TextDecoder();
-          let frame = null;
           let buffer = "";
 
           while (true) {
@@ -233,7 +233,7 @@ export const useChat = () => {
                     role: parsed.aiMessage?.role || "ai",
                     citations: parsed.citations || [],
                     hasCitations: parsed.hasCitations || false,
-                    parts: [...streamingPartsRef.current],
+                    parts: Array.isArray(parsed.parts) ? parsed.parts : [...streamingPartsRef.current],
                   }),
                 );
 
@@ -260,6 +260,9 @@ export const useChat = () => {
           throw new Error("The response stream ended before completion.");
         }
       } catch (error) {
+        if (frame !== null) cancelAnimationFrame(frame);
+        streamingPartsRef.current = [];
+        setStreamingParts([]);
         console.error("SSE connection failed:", error);
         setIsStreaming(false);
         setIsSending(false);

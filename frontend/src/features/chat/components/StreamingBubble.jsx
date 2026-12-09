@@ -114,7 +114,7 @@ const StreamingBubble = ({ streamingParts, isStreaming, elapsedTime }) => {
           {processed?.textParts.length > 0 && (
             <MessageRenderer
               parts={processed.textParts}
-              citations={[]}
+              streaming
             />
           )}
 

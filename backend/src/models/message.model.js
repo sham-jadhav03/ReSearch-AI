@@ -1,4 +1,5 @@
 import mongoose from "mongoose";
+import { MAX_EXCERPT_LENGTH } from "../ai/passages.js";
 
 const partsSchema = new mongoose.Schema(
   {
@@ -48,6 +49,16 @@ const partsSchema = new mongoose.Schema(
   { _id: false },
 );
 
+const passageSchema = new mongoose.Schema(
+  {
+    id: { type: String, required: true, maxlength: 64 },
+    excerpt: { type: String, required: true, maxlength: MAX_EXCERPT_LENGTH },
+    retrievedAt: { type: String, required: true },
+    publishedAt: { type: String, default: null },
+  },
+  { _id: false },
+);
+
 const citationSchema = new mongoose.Schema(
   {
     index: {
@@ -63,6 +74,10 @@ const citationSchema = new mongoose.Schema(
       type: String,
       required: true,
       maxlength: 2048,
+    },
+    passages: {
+      type: [passageSchema],
+      default: undefined,
     },
   },
   { _id: false },

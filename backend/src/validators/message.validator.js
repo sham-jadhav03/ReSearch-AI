@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { passageSchema } from "../ai/passages.js";
 
 const textPartSchema = z.object({
   type: z.literal("text"),
@@ -23,6 +24,7 @@ const citationSchema = z.object({
   index: z.number().int().positive(),
   title: z.string().min(1),
   url: z.string().url(),
+  passages: z.array(passageSchema).optional(),
 });
 
 export const createMessageSchema = z.object({

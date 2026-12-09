@@ -611,3 +611,8 @@ The code-block and citation styling is present in the current source:
 - Raw HTML interpretation and the now-unused `rehype-raw`/`rehype-highlight` dependencies were removed. Code blocks own the only language/copy toolbar and lazy-load `CodeSyntaxBlock.jsx`, which registers common Prism grammars and uses plain-text rendering for unknown languages.
 - `npm run build`, `npm run lint`, and `git diff --check` pass. The Dashboard route chunk is 185.94 kB raw / 52.97 kB gzip, versus the previous approximately 1.16 MB / 387 kB. The 81.95 kB / 26.85 kB gzip PrismLight chunk is fetched only when code blocks render.
 - Frontend tests and a release smoke test remain deferred per the user's requested work order. See `design_context.md` for current validation and the next project phase.
+
+### Claim evidence (2026-12-09)
+
+- Reserved Markdown source links remain plain text while the answer streams. The completion event supplies the finalized parts and passage citations, which the dashboard renders as numbered buttons. Each button opens the search excerpt, its title, available dates, and the original link. Parts-based and plain-content messages share evidence-link handling.
+- Frontend lint and build passed. A Chromium browser fixture covered separate excerpts from one source, click, tap, Enter, Escape, dates, reload, plain-content and legacy messages, and stream interruption. The fixture supplied chat history and SSE responses locally.

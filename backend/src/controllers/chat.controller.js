@@ -85,6 +85,7 @@ const streamAndPersist = async ({ res, finalChatId, contextMessages, signal }) =
   writeEvent(res, {
     type: "done",
     aiMessage: streamMessage(aiMessage),
+    parts,
     citations,
     hasCitations: citations.length > 0,
   });

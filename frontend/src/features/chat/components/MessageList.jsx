@@ -3,7 +3,7 @@ import ReactMarkDown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import LogoIcon from "../shared/LogoIcon";
 import { MessageRenderer } from "./MessageRenderer";
-import { buildMarkdownComponents } from "./MarkdownComponents";
+import { buildMarkdownComponents, EMPTY_CITATIONS } from "./MarkdownComponents";
 import { getSafeExternalUrl } from "../shared/safeExternalUrl";
 
 const MessageItem = React.memo(({ message }) => {
@@ -23,7 +23,7 @@ const MessageItem = React.memo(({ message }) => {
           {isUser ? (
             <p>{message.content}</p>
           ) : message.parts && message.parts.length > 0 ? (
-            <MessageRenderer parts={message.parts} citations={message.citations || []} />
+            <MessageRenderer parts={message.parts} citations={message.citations || EMPTY_CITATIONS} />
           ) : (
             <ReactMarkDown
               remarkPlugins={[remarkGfm]}

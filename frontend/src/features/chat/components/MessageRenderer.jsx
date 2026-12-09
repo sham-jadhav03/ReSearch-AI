@@ -1,7 +1,8 @@
-import React from "react";
+import React, { useMemo } from "react";
 import ReactMarkDown from "react-markdown";
 import remarkGfm from "remark-gfm";
-import { markdownComponents } from "./MarkdownComponents";
+import { buildMarkdownComponents, EMPTY_CITATIONS } from "./MarkdownComponents";
+import { createMarkdownLink } from "./MarkdownLink";
 import CodeBlock from "./ui/CodeBlock";
 import CitationChip from "./ui/CitationChip";
 import { getSafeExternalUrl } from "../shared/safeExternalUrl";
@@ -88,16 +89,7 @@ const createEnhancedMarkdownComponents = (citations = []) => {
         {children}
       </blockquote>
     ),
-    a: ({ children, href }) => (
-      <a
-        href={href}
-        target="_blank"
-        rel="noopener noreferrer"
-        className="break-all font-medium text-text-primary underline decoration-border-strong underline-offset-2 transition-colors hover:text-text-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-text-primary"
-      >
-        {children}
-      </a>
-    ),
+    a: createMarkdownLink(citations, false),
     table: ({ children }) => (
       <div className="my-4 overflow-x-auto rounded-lg border border-border-default">
         <table className="w-full text-sm text-left border-collapse">
@@ -178,22 +170,13 @@ const createEnhancedMarkdownComponents = (citations = []) => {
   return finalComponents;
 };
 
-// Prevents MessageRenderer/ReactMarkdown from treating `components` as changed on every streaming frame.
-const memoizeByCitations = (fn) => {
-  const cache = new Map();
-  return (citations = []) => {
-    const key = JSON.stringify(citations);
-    if (!cache.has(key)) {
-      cache.set(key, fn(citations));
-    }
-    return cache.get(key);
-  };
-};
-
-const buildMarkdownComponents = memoizeByCitations(createEnhancedMarkdownComponents);
-
-export const MessageRenderer = ({ parts, citations = [] }) => {
-  const components = citations.length > 0 ? buildMarkdownComponents(citations) : markdownComponents;
+export const MessageRenderer = ({ parts, citations = EMPTY_CITATIONS, streaming = false }) => {
+  const components = useMemo(
+    () => citations.length > 0 && !streaming
+      ? createEnhancedMarkdownComponents(citations)
+      : buildMarkdownComponents(citations, streaming),
+    [citations, streaming],
+  );
 
   if (!parts || parts.length === 0) return null;
 
@@ -244,6 +227,14 @@ export const MessageRenderer = ({ parts, citations = [] }) => {
                 );
               } catch (e) {
                 console.error("Failed to parse tool output:", e);
+              }
+
+              if (results.length === 0 || results.some((source) => source.id && source.excerpt)) {
+                return (
+                  <p key={index} className="my-3 text-sm text-text-muted">
+                    {results.length ? `Search retrieved ${results.length} passages` : "Search found no passages"}
+                  </p>
+                );
               }
 
               return (

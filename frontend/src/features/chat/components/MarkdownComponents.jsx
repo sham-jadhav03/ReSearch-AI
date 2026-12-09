@@ -1,6 +1,7 @@
 import React from "react";
 import CodeBlock from "../components/ui/CodeBlock";
 import CitationChip from "./ui/CitationChip";
+import { createMarkdownLink } from "./MarkdownLink";
 import { renderMarkdownPre } from "../shared/renderMarkdownPre";
 const processStringWithCitations = (text, citations) => {
   if (typeof text !== "string") return text;
@@ -48,9 +49,9 @@ export const renderWithCitations = (children, citations) => {
   return children;
 };
 
-const DEFAULT_CITATIONS = [];
+export const EMPTY_CITATIONS = [];
 
-const createMarkdownComponents = (citations = DEFAULT_CITATIONS) => ({
+export const buildMarkdownComponents = (citations = EMPTY_CITATIONS, streaming = false) => ({
   p: ({ children }) => (
     <div className="mb-5 last:mb-0 leading-[1.7] text-text-primary">
       {renderWithCitations(children, citations)}
@@ -105,16 +106,7 @@ const createMarkdownComponents = (citations = DEFAULT_CITATIONS) => ({
       {children}
     </blockquote>
   ),
-  a: ({ children, href }) => (
-    <a
-      href={href}
-      target="_blank"
-      rel="noopener noreferrer"
-      className="break-all font-medium text-text-primary underline decoration-border-strong underline-offset-4 transition-colors hover:text-text-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-text-primary"
-    >
-      {children}
-    </a>
-  ),
+  a: createMarkdownLink(citations, streaming),
   table: ({ children }) => (
     <div className="my-6 overflow-x-auto rounded-lg border border-border-default">
       <table className="w-full text-sm text-left border-collapse">
@@ -135,19 +127,3 @@ const createMarkdownComponents = (citations = DEFAULT_CITATIONS) => ({
   ),
   hr: () => <hr className="my-8 border-border-default" />,
 });
-
-const memoizeByCitations = (fn) => {
-  const cache = new Map();
-  return (citations = DEFAULT_CITATIONS) => {
-    const key = citations ?? DEFAULT_CITATIONS;
-    if (!cache.has(key)) {
-      cache.set(key, fn(key));
-    }
-    return cache.get(key);
-  };
-};
-
-// Prevents MessageRenderer/ReactMarkdown from treating `components` as changed on every streaming frame.
-export const buildMarkdownComponents = memoizeByCitations(createMarkdownComponents);
-
-export const markdownComponents = buildMarkdownComponents([]);
