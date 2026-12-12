@@ -94,7 +94,14 @@ docker run --rm --env-file backend/.env.production -p 4000:4000 research-ai-back
 
 On a Node 24 host without Docker, run `npm ci --prefix frontend`, `npm run build --prefix frontend`, and `npm ci --omit=dev --prefix backend` during build. Set `NODE_ENV=production` and `SERVE_FRONTEND=true` and start with `npm start --prefix backend`.
 
-Set `VITE_API_BASE_URL` to the API’s public origin when building the separately hosted frontend. Use the same site for both services, such as `research.example.com` and `api.research.example.com`, so browsers can send authentication cookies without relying on third-party cookie support. [Vite environment variables](https://vite.dev/guide/env-and-mode).
+Build the frontend separately with `frontend/dockerfile`. Set `VITE_API_BASE_URL` to the API origin your browser can reach. Vite embeds this URL during the build. [Vite environment variables](https://vite.dev/guide/env-and-mode).
+
+```sh
+docker build -f frontend/dockerfile --build-arg VITE_API_BASE_URL=https://api.research.example.com -t research-ai-frontend frontend
+docker run --rm -p 8080:8080 research-ai-frontend
+```
+
+For a local frontend build, the API URL defaults to `http://localhost:4000`. Set the local backend’s `CLIENT_URL` to `http://localhost:8080`. For production, use the same site for both services, such as `research.example.com` and `api.research.example.com`, so browsers can send authentication cookies without relying on third-party cookie support.
 
 ---
 
