@@ -78,23 +78,23 @@ GOOGLE_REFRESH_TOKEN=your_google_refresh_token
 
 ## Production deployment
 
-Deploy the root `Dockerfile` as one web service. Express serves the built React app and the `/api` endpoints on the same origin. Use a host that supports a long-running Node process and streaming HTTP responses. [Docker multi-stage builds](https://docs.docker.com/build/building/multi-stage/), [Express static files](https://expressjs.com/en/starter/static-files/).
+Deploy `backend/dockerfile` with `backend` as the build context. This container serves the Express API. Host the React frontend separately and use a backend host that supports a long-running Node process and streaming HTTP responses.
 
-1. Set the environment variables above in the host’s secret settings. Set `SERVER_URL` to your public HTTPS origin, such as `https://research.example.com`. The container serves the frontend by default and derives `CLIENT_URL` from `SERVER_URL` unless you supply an override.
-2. Register `https://research.example.com/api/auth/google/callback` in Google OAuth and point the service’s health check to `/api/health`. The health endpoint returns `200` once MongoDB is connected.
+1. Set the environment variables above in the host’s secret settings. Set `SERVER_URL` to the API’s public HTTPS origin, such as `https://api.research.example.com`, and `CLIENT_URL` to the frontend’s public HTTPS origin. Leave `SERVE_FRONTEND=false` for this image.
+2. Register the API’s public `/api/auth/google/callback` URL in Google OAuth and point the service’s health check to `/api/health`. The health endpoint returns `200` once MongoDB is connected.
 3. Use the port supplied by the host. The container defaults to `4000`. If the app sits behind a trusted proxy, set `TRUST_PROXY_HOPS` to its known hop count and have that proxy overwrite forwarded headers. Disable response buffering for `/api/chat/message` when configuring your own proxy.
 4. Verify sign-in, email confirmation, an answer streaming to completion, and evidence after refreshing a saved conversation on the HTTPS deployment.
 
 To build and run the image yourself, put the runtime values in `backend/.env.production` and use these commands. Terminate HTTPS at your hosting proxy for production cookie behavior.
 
 ```sh
-docker build -t research-ai .
-docker run --rm --env-file backend/.env.production -p 4000:4000 research-ai
+docker build -f backend/dockerfile -t research-ai-backend backend
+docker run --rm --env-file backend/.env.production -p 4000:4000 research-ai-backend
 ```
 
 On a Node 24 host without Docker, run `npm ci --prefix frontend`, `npm run build --prefix frontend`, and `npm ci --omit=dev --prefix backend` during build. Set `NODE_ENV=production` and `SERVE_FRONTEND=true` and start with `npm start --prefix backend`.
 
-If a separate frontend host is required, set the public API origin in `VITE_API_BASE_URL` at frontend build time and set `CLIENT_URL` to the frontend origin on the server. The single-origin configuration avoids relying on third-party cookies. [Vite environment variables](https://vite.dev/guide/env-and-mode).
+Set `VITE_API_BASE_URL` to the API’s public origin when building the separately hosted frontend. Use the same site for both services, such as `research.example.com` and `api.research.example.com`, so browsers can send authentication cookies without relying on third-party cookie support. [Vite environment variables](https://vite.dev/guide/env-and-mode).
 
 ---
 
