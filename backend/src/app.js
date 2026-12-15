@@ -64,6 +64,14 @@ if (config.SERVE_FRONTEND) {
 
 app.use(notFound);
 
+// Health check endpoint
+app.get("/api/health", (req, res) => {
+  res.status(200).json({
+    message: "Server is healthy.",
+    success: true,
+  });
+});
+
 // Global error handler for async errors in route handlers
 app.use((err, req, res, next) => {
   console.error("Unhandled error:", err);

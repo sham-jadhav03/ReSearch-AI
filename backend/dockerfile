@@ -1,18 +1,30 @@
-FROM node:24-bookworm-slim
+# Pin Node 24 LTs slim debian image(runtime and fetch dependencies) 
+FROM node:24-bookworm-slim AS production
 
-WORKDIR /app
+# Set production environment defaults
 ENV NODE_ENV=production \
     PORT=4000 \
-    SERVE_FRONTEND=false
+    SERVE_FRONTEND=false \
+    NPM_CONFIG_LOGLEVEL=warn
 
-COPY package.json package-lock.json ./
-RUN npm ci --omit=dev
+WORKDIR /app
 
-COPY server.js ./
-COPY src/ ./src/
+# 1. install production dependencies first for optimal docker caching
+COPY package*.json ./
+RUN npm ci --omit=dev && npm cache clean --force
 
+# 2. copy the runtime application source (excludes .env, tests, logs);
+COPY --chown=node:node server.js ./
+COPY --chown=node:node src ./src
+
+# 3. Drop root privileges for container runtime security
 USER node
+
 EXPOSE 4000
-HEALTHCHECK --interval=30s --timeout=5s --start-period=30s \
-    CMD ["node", "-e", "fetch('http://127.0.0.1:' + process.env.PORT + '/api/health', { signal: AbortSignal.timeout(3000) }).then(response => process.exit(response.ok ? 0 : 1), () => process.exit(1))"]
+
+# 4. Verify Express + MongoDB readiness via built-in Node 24 fetch
+HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 \
+    CMD ["node", "-e", "fetch('http://127.0.0.1:' + (process.env.PORT || 4000) + '/api/health', { signal: AbortSignal.timeout(3000) }).then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
+
+# Start Express server directly (avoids npm signal-forwarding issues on SIGTERM)
 CMD ["node", "server.js"]
