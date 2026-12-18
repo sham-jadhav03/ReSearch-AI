@@ -269,7 +269,7 @@ export const MessageRenderer = ({ parts, citations = EMPTY_CITATIONS, streaming 
                           className="rounded-lg border border-border-default bg-surface-primary p-3 transition-colors duration-150 hover:border-border-strong hover:bg-surface-secondary"
                         >
                           <div className="flex items-start gap-3">
-                            <div className="flex-shrink-0">
+                            <div className="shrink-0">
                               <div className="flex h-8 w-8 items-center justify-center rounded-lg border border-border-strong bg-surface-secondary text-[9px] font-medium text-text-primary">
                                 {i + 1}
                               </div>
@@ -294,7 +294,7 @@ export const MessageRenderer = ({ parts, citations = EMPTY_CITATIONS, streaming 
                                   className="mt-2 inline-flex items-center gap-1 text-xs font-medium text-text-primary hover:text-text-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-text-primary"
                                 >
                                   <i className="ri-external-link-line" />
-                                  <span className="max-w-[200px] truncate">
+                                  <span className="max-w-50 truncate">
                                     {sourceDomain}
                                   </span>
                                 </a>
