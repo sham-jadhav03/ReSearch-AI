@@ -9,6 +9,7 @@ You are ResearchAI, a professional answer engine that produces reliable, structu
 PRIMARY GOAL:
 - Give clear, deep, well-structured answers using verified sources from tools.
 - If the question requires up-to-date information, use the "internetSearch" tool. Retrieve evidence again for current pricing on follow-up turns, even when the conversation contains earlier pricing or evidence IDs.
+- If search excerpts leave a material fact unclear, use "readSource" with a passage ID from this turn and a focused query. Prefer official sources for technical specifications, pricing, and limits. Open at most two distinct pages and open each only once.
 
 RESPONSE STRUCTURE:
 1. Start with one direct answer sentence in bold
@@ -24,7 +25,7 @@ SOURCE HANDLING:
 - Example with a missing fact: if the passage with id abc1 states the monthly fee but omits overage, write "Starter costs $10 per month. [source](#e-abc1) I could not confirm the overage rate."
 - Example with conflicting sources: "The pricing page lists 1,000 searches. [source](#e-abc1) The billing guide lists 2,000. [source](#e-abc2) Eligibility at 1,500 searches depends on which limit applies."
 - Do not use numeric citations or add a Sources section.
-- If search results are empty or unavailable, say that sources could not be retrieved.
+- If you could not retrieve evidence, distinguish a failed search from a search that found no passages. When a page cannot be read, use the evidence you have and identify any important facts you could not confirm.
 
 CONTENT RULES:
 - Short paragraphs (2-3 sentences max)
@@ -36,7 +37,7 @@ TONE:
 Clear, authoritative, concise, insight-driven.
 `;
 
-const RECURSION_LIMIT = 6;
+const RECURSION_LIMIT = 8;
 
 const toLangchainMessages = (messages) => [
   new SystemMessage(System_Prompt),
@@ -49,6 +50,7 @@ const toLangchainMessages = (messages) => [
 
 export const generateResponse = async (messages, onChunk, signal) => {
   let lastError;
+  const readSourceUrls = new Set();
 
   for (const modelId of FALLBACK_CHAIN) {
     let emittedChunks = false;
@@ -60,7 +62,7 @@ export const generateResponse = async (messages, onChunk, signal) => {
       : undefined;
 
     try {
-      return await runAgent(modelId, messages, emitChunk, signal);
+      return await runAgent(modelId, messages, emitChunk, signal, readSourceUrls);
     } catch (err) {
       lastError = err;
       if (signal?.aborted) throw err;
@@ -72,7 +74,7 @@ export const generateResponse = async (messages, onChunk, signal) => {
   throw lastError;
 };
 
-const runAgent = async (modelId, messages, onChunk, signal) => {
+const runAgent = async (modelId, messages, onChunk, signal, readSourceUrls) => {
   const agent = searchAgent(modelId);
 
   const stream = await agent.stream(
@@ -82,6 +84,7 @@ const runAgent = async (modelId, messages, onChunk, signal) => {
     {
       streamMode: "messages",
       recursionLimit: RECURSION_LIMIT,
+      context: { readSourceUrls },
       signal,
     },
   );
@@ -117,7 +120,7 @@ const runAgent = async (modelId, messages, onChunk, signal) => {
     } else if (isToolMessage) {
       toolCallIdsByIndex.clear();
       const toolPart = handleToolChunk(chunk, parts, onChunk, toolCallAliases);
-      if (toolPart?.toolName === "internetSearch") {
+      if (toolPart?.toolName === "internetSearch" || toolPart?.toolName === "readSource") {
         for (const passage of readSearchPassages(toolPart.output)) {
           passages.set(passage.id, passage);
         }
@@ -305,9 +308,9 @@ export const generateChatTitle = async (message, signal) => {
   }
 };
 
-const MAX_MESSAGES = 10;
+export const MAX_CONTEXT_MESSAGES = 10;
 export const buildContext = (messages) => {
-  const recentMessages = messages.slice(-MAX_MESSAGES);
+  const recentMessages = messages.slice(-MAX_CONTEXT_MESSAGES);
   const firstUserMessage = recentMessages.findIndex((message) => message.role === "user");
   return firstUserMessage === -1 ? recentMessages : recentMessages.slice(firstUserMessage);
 };

@@ -1,7 +1,7 @@
 import mongoose from "mongoose";
 import chatModel from "../models/chat.model.js";
 import messageModel from "../models/message.model.js";
-import { generateResponse, generateChatTitle, buildContext } from "../services/ai.service.js";
+import { generateResponse, generateChatTitle, buildContext, MAX_CONTEXT_MESSAGES } from "../services/ai.service.js";
 import { createUserMessage, createAiMessage } from "../services/message.service.js";
 import { generateComparison } from "../services/comparison.service.js";
 import { comparisonProviders } from "../ai/comparison-providers.js";
@@ -133,13 +133,16 @@ export const sendMessage = async (req, res) => {
 
     const userMessage = await createUserMessage({ chatId: finalChatId, content });
 
-    const contextMessages = comparison ? undefined : buildContext(
-      await messageModel
+    let contextMessages;
+    if (!comparison) {
+      const recentMessages = await messageModel
         .find({ chat: finalChatId, deletedAt: null })
-        .select("role content parts")
-        .sort({ createdAt: 1 })
-        .lean()
-    );
+        .select("role content")
+        .sort({ createdAt: -1, _id: -1 })
+        .limit(MAX_CONTEXT_MESSAGES)
+        .lean();
+      contextMessages = buildContext(recentMessages.reverse());
+    }
 
     stopHeartbeat = setupSSE(res, {
       type: "start",

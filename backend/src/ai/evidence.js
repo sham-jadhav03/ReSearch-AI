@@ -12,9 +12,10 @@ export const readSearchPassages = (output) => {
   } catch {
     return [];
   }
-  if (!Array.isArray(results)) return [];
+  const passages = Array.isArray(results) ? results : results?.passages;
+  if (!Array.isArray(passages)) return [];
 
-  return results.flatMap((result) => {
+  return passages.flatMap((result) => {
     const parsed = searchSourceSchema.safeParse(result);
     return parsed.success ? [parsed.data] : [];
   });

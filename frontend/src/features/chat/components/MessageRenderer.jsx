@@ -7,6 +7,7 @@ import CodeBlock from "./ui/CodeBlock";
 import CitationChip from "./ui/CitationChip";
 import { getSafeExternalUrl } from "../shared/safeExternalUrl";
 import { renderMarkdownPre } from "../shared/renderMarkdownPre";
+import { isRetrievalTool, readRetrievalResult } from "../shared/retrievalResult";
 
 const fixIncompleteMarkdown = (text) => {
   if (!text) return text;
@@ -205,34 +206,28 @@ export const MessageRenderer = ({ parts, citations = EMPTY_CITATIONS, streaming 
               >
                 <div className="flex items-center gap-2">
                   <i className="ri-loader-4-line animate-spin text-text-primary" />
-                  <span className="font-medium">Thinking...</span>
+                  <span className="font-medium">{part.toolName === "readSource" ? "Reading source…" : "Thinking..."}</span>
                 </div>
                 {query && (
                   <div className="ml-4 text-sm text-text-muted">
-                    Searching for: "{query}"
+                    {part.toolName === "readSource" ? "Looking for" : "Searching for"} "{query}"
                   </div>
                 )}
               </div>
             );
           } else if (part.state === "done") {
-            if (part.toolName === "internetSearch") {
-              let results = [];
-              try {
-                results = JSON.parse(part.output);
-                if (!Array.isArray(results)) {
-                  throw new TypeError("Internet search results must be an array.");
-                }
-                results = results.filter(
-                  (source) => source && typeof source === "object",
-                );
-              } catch (e) {
-                console.error("Failed to parse tool output:", e);
-              }
+            if (isRetrievalTool(part.toolName)) {
+              const { passages: results, error } = readRetrievalResult(part.output);
+              const reading = part.toolName === "readSource";
+              const count = results.length;
 
-              if (results.length === 0 || results.some((source) => source.id && source.excerpt)) {
+              if (error || reading || count === 0 || results.some((source) => source.id && source.excerpt)) {
+                const summary = count
+                  ? `${reading ? "Source reading" : "Search"} retrieved ${count} ${count === 1 ? "passage" : "passages"}`
+                  : `${reading ? "Source reading" : "Search"} found no passages`;
                 return (
                   <p key={index} className="my-3 text-sm text-text-muted">
-                    {results.length ? `Search retrieved ${results.length} passages` : "Search found no passages"}
+                    {error || summary}
                   </p>
                 );
               }

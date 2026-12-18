@@ -54,7 +54,7 @@ export const generateComparison = async (comparison, onChunk, signal) => {
         return domains.includes(hostname.replace(/^www\./, "")) && documentationPath.test(pathname.replace(/\.md$/, ""));
       });
       part.state = "done";
-      part.output = JSON.stringify(passages);
+      part.output = JSON.stringify({ ...output, passages });
       onChunk?.({ type: "tool-call-result", toolName, toolCallId, result: part.output });
       return passages;
     }));

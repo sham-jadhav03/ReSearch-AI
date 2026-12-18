@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { AIMessage, FakeToolCallingModel, HumanMessage, ToolMessage } from "langchain";
 import { buildSearchPassages } from "../src/ai/passages.js";
 import { finalizeEvidence, readSearchPassages } from "../src/ai/evidence.js";
 import messageModel from "../src/models/message.model.js";
@@ -14,6 +15,13 @@ const raw = [
 const passages = buildSearchPassages(raw, retrievedAt);
 const lookup = new Map(passages.map((passage) => [passage.id, passage]));
 const marker = ({ id }) => `[source](#e-${id})`;
+
+for (const name of [
+  "PORT", "MONGO_URI", "GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET",
+  "GOOGLE_REFRESH_TOKEN", "JWT_SECRET", "EMAIL_SECRET", "GEMINI_API_KEY",
+  "GROQ_API_KEY", "TAVILY_API_KEY",
+]) process.env[name] ??= "test";
+process.env.NODE_ENV = "test";
 
 test("passage IDs are stable across timestamps and distinguish excerpts on one page", () => {
   const [first, second] = passages;
@@ -79,13 +87,6 @@ test("the write path accepts enriched citations and preserves the legacy format"
 });
 
 test("cached agents resolve markers against only the current run's tool results", async (t) => {
-  for (const name of [
-    "PORT", "MONGO_URI", "GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET",
-    "GOOGLE_REFRESH_TOKEN", "JWT_SECRET", "EMAIL_SECRET", "GEMINI_API_KEY",
-    "GROQ_API_KEY", "TAVILY_API_KEY",
-  ]) process.env[name] ??= "test";
-  process.env.NODE_ENV = "test";
-
   const { FALLBACK_CHAIN } = await import("../src/ai/model.js");
   const { searchAgent } = await import("../src/ai/agent/search.agent.js");
   const { generateResponse } = await import("../src/services/ai.service.js");
@@ -108,4 +109,89 @@ test("cached agents resolve markers against only the current run's tool results"
   assert.deepEqual(withoutResults.citations, []);
   assert.equal(withoutResults.finalMessage, "Includes 1,000 searches. Evidence unavailable");
   assert.ok(events.some(({ type, delta }) => type === "text-delta" && delta.includes(cited)));
+});
+
+test("chat reads only this turn's search results and cites the extracted fact", async (t) => {
+  const { FALLBACK_CHAIN, getModel, tavily } = await import("../src/ai/model.js");
+  const { generateResponse } = await import("../src/services/ai.service.js");
+  const results = [
+    { url: "https://example.com/pricing", title: "Pricing", content: "Starter includes 1,000 searches." },
+    { url: "https://example.com/limits", title: "Limits", content: "Read about limits." },
+    { url: "https://example.com/faq", title: "FAQ", content: "Frequently asked questions." },
+  ];
+  const [pricing] = buildSearchPassages(results);
+  const excerpt = "Extra searches cost $5 per 1,000 requests.";
+  t.mock.method(tavily, "search", async () => ({ results }));
+  const extract = t.mock.method(tavily, "extract", async ([url]) => url === pricing.url
+    ? { results: [{ url, rawContent: excerpt }], failedResults: [] }
+    : { results: [], failedResults: [{ url, error: "Page unavailable" }] });
+
+  const read = (id, passageId) => ({ name: "readSource", id, args: { passageId, query: "price for extra searches" } });
+  const useTools = (...toolCalls) => new AIMessage({ content: "", tool_calls: toolCalls });
+  const fakeModel = new FakeToolCallingModel();
+  const respond = (messages) => {
+    const question = messages.findLast(HumanMessage.isInstance).content;
+    const tools = messages.filter(ToolMessage.isInstance);
+    if (question === "read old result") {
+      if (!tools.length) return useTools(read("old", pricing.id));
+      const result = JSON.parse(tools.at(-1).content);
+      assert.match(result.error, /in this turn/);
+      return new AIMessage("Search for the page in this turn.");
+    }
+    if (!tools.length) {
+      return useTools({ name: "internetSearch", id: "search", args: { query: "starter overage" } });
+    }
+    if (tools.length === 1) {
+      const [first, second, third] = readSearchPassages(tools[0].content);
+      // These calls arrive as one batch and share the same per-answer budget.
+      return useTools(
+        read("first", first.id), read("duplicate", first.id),
+        read("second", second.id), read("third", third.id),
+      );
+    }
+    const output = (id) => JSON.parse(tools.find(({ tool_call_id }) => tool_call_id === id).content);
+    assert.match(output("duplicate").error, /open each source once/);
+    assert.match(output("third").error, /at most two sources/);
+    assert.match(output("second").error, /Could not read/);
+    const [passage] = output("first").passages;
+    return new AIMessage(`${excerpt} ${marker(passage)} The limits page was unavailable.`);
+  };
+  t.mock.method(fakeModel, "_generate", async (messages) => {
+    const message = respond(messages);
+    return { generations: [{ text: message.content, message }] };
+  });
+  for (const modelId of FALLBACK_CHAIN) {
+    t.mock.method(getModel(modelId), "bindTools", () => fakeModel);
+  }
+
+  const events = [];
+  const answer = await generateResponse([{ role: "user", content: "Find the overage rate" }], (event) => events.push(event));
+  assert.equal(answer.citations[0].url, pricing.url);
+  assert.equal(answer.citations[0].passages[0].excerpt, excerpt);
+  assert.equal(answer.citations[0].passages.length, 1);
+  assert.match(answer.finalMessage, /limits page was unavailable/);
+  assert.ok(events.some(({ type, toolName }) => type === "tool-call-result" && toolName === "readSource"));
+  assert.deepEqual(extract.mock.calls.map(({ arguments: args }) => args[0]), [[pricing.url], [results[1].url]]);
+
+  const followUp = await generateResponse([
+    { role: "user", content: "Find the overage rate" },
+    { role: "ai", content: answer.finalMessage },
+    { role: "user", content: "read old result" },
+  ]);
+  assert.deepEqual(followUp.citations, []);
+  assert.equal(extract.mock.callCount(), 2);
+});
+
+test("web search distinguishes an empty result from provider failures", async (t) => {
+  const { tavily } = await import("../src/ai/model.js");
+  const { internetSearch } = await import("../src/ai/internet.js");
+  t.mock.method(tavily, "search", async (query) => {
+    if (query === "timeout") throw new Error("Request timed out after 20 seconds.");
+    if (query === "rate limited") throw new Error("429 Error");
+    return { results: [] };
+  });
+
+  assert.deepEqual(await internetSearch({ query: "empty" }), { passages: [] });
+  assert.match((await internetSearch({ query: "timeout" })).error, /timed out/);
+  assert.match((await internetSearch({ query: "rate limited" })).error, /rate-limited/);
 });

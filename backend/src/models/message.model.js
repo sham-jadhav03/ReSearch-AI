@@ -117,7 +117,7 @@ const messageSchema = new mongoose.Schema(
   { timestamps: true },
 );
 
-messageSchema.index({ chat: 1, createdAt: 1 });
+messageSchema.index({ chat: 1, createdAt: 1, _id: 1 });
 
 // Purges soft-deleted messages (deletedAt set) automatically after 30 days.
 // Documents with deletedAt: null are never touched by the TTL monitor,
