@@ -3,7 +3,6 @@ import { useNavigate } from "react-router";
 import { useSelector } from "react-redux";
 import { useAuth } from "../../auth/hooks/useAuth";
 import LogoIcon from "../shared/LogoIcon";
-import ThemeToggle from "./ui/ThemeToggle";
 
 const isToday = (value) => {
   if (!value) return false;
@@ -76,8 +75,7 @@ const Sidebar = ({
   }, [chats, query]);
 
   const onLogout = async () => {
-    await handleLogout();
-    navigate("/");
+    if (await handleLogout()) navigate("/", { replace: true });
   };
 
   const handleNewChat = () => {
@@ -95,19 +93,12 @@ const Sidebar = ({
       <div className={`sidebar-brand ${isCollapsed ? "is-collapsed" : ""}`}>
         <button
           type="button"
-          className="sidebar-brand__identity"
-          onClick={() => navigate("/")}
+          className="brand sidebar-brand__identity"
+          onClick={handleNewChat}
           aria-label="ResearchAI home"
         >
-          <span className="sidebar-brand__mark">
-            <LogoIcon size={17} color="var(--color-primary-fg)" />
-          </span>
-          {!isCollapsed && (
-            <span className="sidebar-brand__wordmark">
-              <span>Research</span>
-              <span>desk</span>
-            </span>
-          )}
+          <LogoIcon size={32} />
+          {!isCollapsed && <span>ResearchAI</span>}
         </button>
         <button
           type="button"
@@ -133,11 +124,12 @@ const Sidebar = ({
           type="button"
           onClick={handleNewChat}
           className={`sidebar-new ${isCollapsed ? "is-collapsed" : ""}`}
+          aria-label={isCollapsed ? "New research" : undefined}
           title={isCollapsed ? "New research" : undefined}
         >
           <i className="ri-add-line" aria-hidden="true" />
           {!isCollapsed && <span>New research</span>}
-          {!isCollapsed && <kbd>⌘ K</kbd>}
+          {!isCollapsed && <kbd>{/Mac|iPhone|iPad/.test(navigator.platform) ? "⌘ K" : "Ctrl K"}</kbd>}
         </button>
       </div>
 
@@ -167,7 +159,7 @@ const Sidebar = ({
           </div>
         )}
         {!isLoadingChats && !isCollapsed && Object.keys(chats ?? {}).length === 0 && (
-          <p className="sidebar-empty">Your saved research will appear here.</p>
+          <p className="sidebar-empty"><i className="ri-chat-history-line" aria-hidden="true" />Your saved conversations will appear here.</p>
         )}
         {!isCollapsed && query && chatGroups.length === 0 && (
           <p className="sidebar-empty">No sessions match “{query}”.</p>
@@ -186,6 +178,7 @@ const Sidebar = ({
                       type="button"
                       onClick={() => selectChat(chat.id)}
                       className="sidebar-chat__select"
+                      title={chat.title || "Untitled research"}
                       aria-current={currentChatId === chat.id ? "page" : undefined}
                     >
                       <i className="ri-file-text-line" aria-hidden="true" />
@@ -198,7 +191,7 @@ const Sidebar = ({
                       aria-label={`Delete ${chat.title || "research session"}`}
                       className="sidebar-chat__delete"
                     >
-                      <i className={deletingChatId === chat.id ? "ri-loader-4-line animate-spin" : "ri-more-2-fill"} />
+                      <i className={deletingChatId === chat.id ? "ri-loader-4-line animate-spin" : "ri-delete-bin-line"} />
                     </button>
                   </div>
                 ))}
@@ -230,10 +223,10 @@ const Sidebar = ({
           type="button"
           onClick={() => { navigate("/profile"); onClose?.(); }}
           className={`sidebar-profile ${isCollapsed ? "is-collapsed" : ""}`}
-          aria-label="Account settings"
           title={isCollapsed ? "Profile" : undefined}
         >
-          <span className="sidebar-profile__avatar">{(user?.username || user?.email || "R").charAt(0).toUpperCase()}</span>
+          <span className="sr-only">Account settings </span>
+          <span className="sidebar-profile__avatar" aria-hidden="true">{(user?.username || user?.email || "R").charAt(0).toUpperCase()}</span>
           {!isCollapsed && (
             <span className="sidebar-profile__copy">
               <span>{user?.username || "Researcher"}</span>
@@ -242,7 +235,6 @@ const Sidebar = ({
           )}
           {!isCollapsed && <i className="ri-arrow-right-s-line" aria-hidden="true" />}
         </button>
-        <ThemeToggle />
         <button
           type="button"
           onClick={onLogout}

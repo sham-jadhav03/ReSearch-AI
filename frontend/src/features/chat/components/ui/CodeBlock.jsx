@@ -27,7 +27,7 @@ const CodeBlock = ({ children, className }) => {
   };
 
   return (
-    <div className="group relative my-6 overflow-hidden rounded-lg border border-border-default bg-code-bg shadow-lg shadow-black/20">
+    <div className="group relative my-6 overflow-hidden rounded-lg border border-border-default bg-code-bg">
       <div className="flex items-center justify-between border-b border-border-default bg-surface-primary px-4 py-2.5 text-xs text-text-secondary">
         {language && (
           <span className="font-mono uppercase tracking-wider">{language}</span>

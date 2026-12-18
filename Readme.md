@@ -1,350 +1,235 @@
-# Research-AI 🚀
+# ResearchAI
 
-Welcome to **Research-AI**! This is a full-stack, real-time chat application built using the powerful **MERN** stack (MongoDB, Express.js, React, Node.js) combined with modern tooling like Vite, TailwindCSS v4, and Server-Sent Events (SSE) for a seamless real-time experience.
+**Ask a question. Check the evidence.** ResearchAI is a web research assistant that streams answers and lets you open a numbered citation to read the exact passage behind a claim. Saved conversations keep the answer and its sources together.
 
----
+[Run locally](#run-locally) · [How it works](#how-it-works) · [API](#api) · [Tests](#tests) · [Deployment](#deployment) · [Troubleshooting](#troubleshooting)
 
-## 📖 Table of Contents
-- [Project Overview](#-project-overview)
-- [Features](#-features)
-- [Tech Stack](#-tech-stack)
-- [Getting Started](#-getting-started)
-- [Environment Configuration](#-environment-configuration)
-- [Production deployment](#production-deployment)
-- [Complete Project Workflow](#-complete-project-workflow)
-- [AI Integration & Services](#-ai-integration--services)
-- [Frontend-Backend Integration](#-frontend-backend-integration)
-- [UI Component Architecture](#-ui-component-architecture)
-- [API Endpoints](#-api-endpoints)
-- [Project Architecture & Directory Structure](#-project-architecture--directory-structure)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="frontend/public/observatory-night.webp">
+  <img alt="ResearchAI’s observatory overlooking the mountains" src="frontend/public/observatory.webp" width="100%">
+</picture>
 
----
+## Try it
 
-## 🌟 Project Overview
-Research-AI is designed to provide secure authentication alongside an interactive real-time chat interface. Users can seamlessly establish chat sessions, send/receive messages instantly using markdown, view their active chats, and securely manage their sessions.
+- **Inspect a source.** On the landing page, select **Inspect an example** to read the NASA passage about Earth’s orbit. You can try this before signing in.
+- **Research a question.** Sign in, choose a prompt suggestion, edit it, and press **Enter** to send. Use **Shift + Enter** for a new line. Follow up in the same conversation or find it later by title.
+- **Compare search APIs.** In a new conversation, select **Compare search APIs**. Try Brave Search, Tavily, and Exa with **2,000 basic searches per month** and a **$15 monthly budget**. The table shows estimated costs, usage limits, and the passages behind them. Missing or conflicting terms are flagged. [View a worked example with fictional plans](backend/evals/demo.md).
+- **Read on any screen.** Open history from the menu on mobile. Switch between light and dark themes in the workspace or profile. The app starts in light mode and remembers your choice in the browser.
 
----
+## Run locally
 
-## ✨ Features
-- **Real-time Chat**: Powered by Server-Sent Events (SSE) for instantaneous messaging.
-- **AI-Powered Search**: Integrates Tavily Search for real-time internet-backed responses.
-- **Smart Summarization**: Uses Mistral to generate concise chat titles.
-- **Secure Auth**: JWT-based authentication with HttpOnly cookies.
-- **Markdown Support**: Rich text formatting with code syntax highlighting.
-- **Citations**: AI responses include clickable source links for transparency.
-- **Email Verification**: OAuth2-based email verification using Nodemailer.
+Use **Node.js 24** and npm to match the Docker builds. For the full app, use a MongoDB deployment that supports transactions, such as a replica set. Chat deletion updates a conversation and its messages in one transaction.
 
----
+### 1. Install dependencies
 
-## 🛠 Tech Stack
-**Frontend (Client)**
-- React 19 (via **Vite**)
-- **Redux Toolkit** (State Management & Data Fetching)
-- **Tailwind CSS v4** (Modern Styling Setup)
-- **React Router v7** (Routing & Application Flow)
-- **React Markdown** (Rich text formatting in chat responses)
+```sh
+git clone https://github.com/sham-jadhav03/Research-AI.git
+cd Research-AI
+npm ci --prefix backend
+npm ci --prefix frontend
+```
 
-**Backend (Server)**
-- **Node.js** & **Express.js** (Core API Architecture)
-- **MongoDB** with Mongoose (NoSQL Database)
-- **JWT (JSON Web Tokens)** (Authentication via persistent HTTP-only Cookies)
- 
----
+Run the remaining commands from the repository root unless a step says otherwise.
 
-## 🔑 Environment Configuration
+**Just want a preview?** Run `npm run dev --prefix frontend` and open [localhost:5173](http://localhost:5173). The landing page and example citation work without provider keys. Sign-in and live research require the backend.
 
-Create a `.env` file in the `backend/` directory and populate it with the following:
+### 2. Configure the backend
 
-```env
-# Database
+Create `backend/.env` and replace the placeholders. Use two different random values for the signing secrets. Keep credentials in the backend environment.
+
+```dotenv
+NODE_ENV=development
 PORT=4000
-MONGO_URI=your_mongodb_uri
+SERVER_URL=http://localhost:4000
+CLIENT_URL=http://localhost:5173
+MONGO_URI=your_mongodb_connection_string
 
-# Authentication
-JWT_SECRET=your_jwt_secret
+JWT_SECRET=your_session_signing_secret
 EMAIL_SECRET=your_email_verification_secret
 
-# AI API Keys
+GOOGLE_CLIENT_ID=your_google_oauth_client_id
+GOOGLE_CLIENT_SECRET=your_google_oauth_client_secret
+GOOGLE_USER=sender@example.com
+GOOGLE_REFRESH_TOKEN=your_gmail_oauth_refresh_token
+
 GEMINI_API_KEY=your_gemini_api_key
 GROQ_API_KEY=your_groq_api_key
 TAVILY_API_KEY=your_tavily_api_key
-
-# Email Service (Google OAuth2)
-GOOGLE_USER=your_email@gmail.com
-GOOGLE_CLIENT_ID=your_google_client_id
-GOOGLE_CLIENT_SECRET=your_google_client_secret
-GOOGLE_REFRESH_TOKEN=your_google_refresh_token
 ```
 
-## Production deployment
+Register `http://localhost:4000/api/auth/google/callback` as the redirect URI for the Google OAuth client. For verification emails, use the Gmail sender account and its OAuth refresh token. The [backend configuration](backend/src/config/config.js) checks the client credentials, refresh token, and all three provider keys at startup.
 
-Deploy `backend/dockerfile` with `backend` as the build context. This container serves the Express API. Host the React frontend separately and use a backend host that supports a long-running Node process and streaming HTTP responses.
+The frontend defaults to `http://localhost:4000` in development. If the API runs elsewhere, set `VITE_API_BASE_URL` in `frontend/.env.local` to its origin, without `/api`, and restart Vite. Match `SERVER_URL` and the Google callback to the API address.
 
-1. Set the environment variables above in the host’s secret settings. Set `SERVER_URL` to the API’s public HTTPS origin, such as `https://api.research.example.com`, and `CLIENT_URL` to the frontend’s public HTTPS origin. Leave `SERVE_FRONTEND=false` for this image.
-2. Register the API’s public `/api/auth/google/callback` URL in Google OAuth and point the service’s health check to `/api/health`. The health endpoint returns `200` once MongoDB is connected.
-3. Use the port supplied by the host. The container defaults to `4000`. If the app sits behind a trusted proxy, set `TRUST_PROXY_HOPS` to its known hop count and have that proxy overwrite forwarded headers. Disable response buffering for `/api/chat/message` when configuring your own proxy.
-4. Verify sign-in, email confirmation, an answer streaming to completion, and evidence after refreshing a saved conversation on the HTTPS deployment.
+### 3. Start both services
 
-To build and run the image yourself, put the runtime values in `backend/.env.production` and use these commands. Terminate HTTPS at your hosting proxy for production cookie behavior.
+Start the API in one terminal.
+
+```sh
+npm start --prefix backend
+```
+
+Open [the health endpoint](http://localhost:4000/api/health). A connected database returns HTTP 200 with `"database": "connected"`.
+
+Start Vite in a second terminal.
+
+```sh
+npm run dev --prefix frontend
+```
+
+Open [localhost:5173](http://localhost:5173). Sign in with Google or register with a password, open the verification email, select **Confirm Email**, and sign in. If Vite uses a different port, update `CLIENT_URL` and restart the API.
+
+## How it works
+
+| Layer | Implementation |
+| --- | --- |
+| [Browser](frontend/src/APP/routes/AppRoutes.jsx) | React 19, Vite, Redux Toolkit, React Router, and Tailwind CSS. The home route shows the landing page or the workspace based on the current session. |
+| [API](backend/src/app.js) | Express 5, Passport, and an HttpOnly session cookie. MongoDB and Mongoose store users, conversations, messages, and citations. |
+| [Research](backend/src/ai/agent/search.agent.js) | A LangChain agent uses Gemini for answers and Tavily for web search and page extraction. Groq generates titles for new conversations. |
+| [Plan comparisons](backend/src/services/comparison.service.js) | The service searches selected providers’ official documentation, extracts quoted pricing terms, and uses [JavaScript calculations](backend/src/ai/comparison-pricing.js) to estimate monthly costs. |
+
+### From question to citation
+
+1. The [chat controller](backend/src/controllers/chat.controller.js) creates a conversation or checks ownership of an existing one. It saves the question and uses up to 10 recent messages for an ordinary research turn.
+2. The agent can call `internetSearch` for web results. If the excerpts leave a gap, `readSource` can open up to two distinct pages found during that turn.
+3. The [frontend](frontend/src/features/chat/hooks/useChat.js) reads the streamed response and displays search progress, Markdown, tables, and code as the answer arrives.
+4. The [evidence resolver](backend/src/ai/evidence.js) matches citation IDs against passages retrieved for this answer. It groups passages by URL and replaces unmatched references with “Evidence unavailable”. The API saves the completed answer and its citations before sending the final event.
+
+General answers can have no citations. A citation identifies the retrieved passage. Open it to check whether it supports the claim.
+
+## API
+
+The browser sends the session cookie with authenticated requests. All chat routes and `GET /api/auth/get-me` require a signed-in user.
+
+| Method | Path | Purpose |
+| --- | --- | --- |
+| GET | `/api/health` | Check database readiness. Returns 200 when connected and 503 when degraded. |
+| POST | `/api/auth/register` | Create an account with `username`, `email`, and `password`. |
+| GET | `/api/auth/verify-email?token=…` | Display the confirmation form. |
+| POST | `/api/auth/verify-email` | Confirm the email using the submitted `token`. |
+| POST | `/api/auth/resend-verification` | Request another verification email using `email`. |
+| POST | `/api/auth/login` | Sign in with `email` and `password`. |
+| GET | `/api/auth/google` | Begin Google sign-in. |
+| GET | `/api/auth/google/callback` | Complete Google sign-in and redirect to the frontend. |
+| GET | `/api/auth/get-me` | Restore the current user’s profile. |
+| POST | `/api/auth/logout` | Clear the session cookie. |
+| GET | `/api/chat` | List conversations by most recent activity. |
+| GET | `/api/chat/:chatId/messages` | Load messages in chronological order with saved citations. |
+| POST | `/api/chat/message` | Submit a question or plan comparison and stream the response. |
+| DELETE | `/api/chat/delete/:chatId` | Soft-delete the conversation and its messages by setting `deletedAt`. |
+
+Both list routes accept `page` and `limit`. Defaults are page 1 and 50 items, with a maximum of 100 per page.
+
+### Streaming requests
+
+Send JSON to `POST /api/chat/message`. Set `chat` to `null` for a new conversation or use the chat ID from a previous `start` event. Messages can contain up to 4,000 characters. The API limits each user to 10 message requests per minute.
+
+```json
+{
+  "message": "What rate limits does Tavily publish for its search API?",
+  "chat": null
+}
+```
+
+For the comparison workflow, include the structured inputs alongside a nonempty message.
+
+```json
+{
+  "message": "Compare search APIs",
+  "chat": null,
+  "comparison": {
+    "providerIds": ["brave", "tavily", "exa"],
+    "monthlyRequests": 2000,
+    "budget": 15,
+    "currency": "USD"
+  }
+}
+```
+
+The response uses Server-Sent Events (SSE). Each `data:` record contains JSON. The stream begins with `start`, can include `tool-call-start`, `tool-call-delta`, `tool-call-result`, and `text-delta`, and ends with `done` or `error`. The `done` event includes the saved AI message, display parts, and citations.
+
+## Tests
+
+After installing dependencies, run the backend tests and frontend checks from the repository root.
+
+```sh
+npm test --prefix backend
+npm run lint --prefix frontend
+npm run build --prefix frontend
+```
+
+For [browser tests](frontend/tests/research.spec.js), run these commands from the `frontend` directory. Install Chromium once. Playwright starts Vite on port 5178 and uses simulated API responses for authentication, streaming, citations, mobile navigation, and accessibility checks.
+
+```sh
+npx playwright install chromium
+npm run test:e2e
+```
+
+The separate [answer evaluation](backend/evals/README.md) uses fixed search results and a live model. Running it requires backend credentials and consumes provider quota.
+
+## Deployment
+
+### Separate Docker images
+
+The [backend image](backend/dockerfile) runs Express on port 4000. The [frontend image](frontend/dockerfile) builds the React app and uses Nginx on port 8080 to serve static files, cache versioned assets, and handle page refreshes on routes such as `/profile`. The browser connects directly to the API.
+
+Build both images from the repository root. Replace the example API origin with the public address that browsers will use.
 
 ```sh
 docker build -f backend/dockerfile -t research-ai-backend backend
-docker run --rm --env-file backend/.env.production -p 4000:4000 research-ai-backend
+docker build -f frontend/dockerfile --build-arg VITE_API_BASE_URL=https://api.research.example.com -t research-ai-frontend frontend
 ```
 
-On a Node 24 host without Docker, run `npm ci --prefix frontend`, `npm run build --prefix frontend`, and `npm ci --omit=dev --prefix backend` during build. Set `NODE_ENV=production` and `SERVE_FRONTEND=true` and start with `npm start --prefix backend`.
+**The frontend API URL is set at build time.** Rebuild the frontend image whenever this URL changes. The Docker build defaults to `http://localhost:4000` if the argument is omitted.
 
-Build the frontend separately with `frontend/dockerfile`. Set `VITE_API_BASE_URL` to the API origin your browser can reach. Vite embeds this URL during the build. [Vite environment variables](https://vite.dev/guide/env-and-mode).
+Set the backend credentials from [local setup](#run-locally) in your host’s runtime environment. Use production values for these settings.
+
+| Variable | Example | Purpose |
+| --- | --- | --- |
+| `NODE_ENV` | `production` | Enables the production cookie settings. |
+| `SERVER_URL` | `https://api.research.example.com` | Public API origin used for verification links and the default OAuth callback. |
+| `CLIENT_URL` | `https://research.example.com` | Browser origin allowed by CORS and the destination after Google sign-in. |
+| `SERVE_FRONTEND` | `false` | Nginx serves the frontend in this setup. |
+| `TRUST_PROXY_HOPS` | `0` | Default for a direct connection. Set the known number of trusted reverse proxies for your host. |
+
+To run the containers behind an HTTPS proxy on your own host, put the backend runtime values in `backend/.env.production`. These commands assume the API listens on port 4000 and the database is reachable from the container.
 
 ```sh
-docker build -f frontend/dockerfile --build-arg VITE_API_BASE_URL=https://api.research.example.com -t research-ai-frontend frontend
-docker run --rm -p 8080:8080 research-ai-frontend
+docker run -d --name research-api --env-file backend/.env.production -p 127.0.0.1:4000:4000 research-ai-backend
+docker run -d --name research-web -p 127.0.0.1:8080:8080 research-ai-frontend
 ```
 
-For a local frontend build, the API URL defaults to `http://localhost:4000`. Set the local backend’s `CLIENT_URL` to `http://localhost:8080`. For production, use the same site for both services, such as `research.example.com` and `api.research.example.com`, so browsers can send authentication cookies without relying on third-party cookie support.
+Route the public API and frontend origins to their respective ports. Register the production Google redirect URI, such as `https://api.research.example.com/api/auth/google/callback`. Configure the proxy to forward streaming responses immediately for `/api/chat/message`.
 
----
+### One Node.js service
 
-## 🔄 Complete Project Workflow
+On a Node.js host with both project directories, leave `VITE_API_BASE_URL` unset during the frontend build. Install the frontend build tools even if the host defaults to production mode. At runtime, set `NODE_ENV=production`, `SERVE_FRONTEND=true`, and both `CLIENT_URL` and `SERVER_URL` to the same HTTPS origin. Express serves `frontend/dist` alongside the API.
 
-### 1. **Authentication Flow**
-- **Registration**: Users easily create an account using `email`, `username`, and `password`. The system robustly validates these details, hashes the password, and provisions the user inside the database. It also offers email verification endpoints.
-- **Login**: Upon registration verification, credentials can be formulated to securely login. The server validates credentials and issues a secure, HttpOnly JWT cookie ensuring safe future requests.
-- **Session Persistence (`get-me`)**: Whenever the frontend finishes loading, it automatically fires the `get-me` endpoint. This validates the background cookie and restores the user session rapidly without the hassle of relogging.
-
-### 2. **Real-Time Chat Workflow**
-- **Connection**: Upon successive login/verification, the application utilizes Server-Sent Events (SSE) to handle real-time streaming between the client and the centralized server.
-- **Fetching Chats**: The React frontend initially connects to the centralized API (`/api/chat/`) to resolve previous user conversations and populates the sidebar respectively.
-- **Messaging in Real-Time**: 
-  - First, a user structurally writes a text or markdown-heavy message.
-  - A structured API request (`POST /api/chat/message`) stores the message payload indefinitely within MongoDB.
-  - Concurrently, Server-Sent Events (SSE) stream the live AI response data strictly to the applicable chat session allowing for instant visual representation.
-- **Chat Management**: Users may load historical messages of particular threads via `/:chatId/messages` and are even provided capabilities to remove outdated discussions through the `delete` workflow.
-
----
-
-## 🤖 AI Integration & Services
-
-The backend architecture uses a modular approach to handle AI capabilities, splitting concerns across models, tools, agents, and services.
-
-### 1. Model Initialization (`backend/src/ai/model.js`)
-This module initializes our core AI and search instances using environment variables:
-- **Gemini (`gemini-2.5-flash-lite`)**: Instantiated via `@langchain/google-genai`, acting as the primary conversational brain for complex reasoning and agentic tasks.
-- **Mistral (`mistral-small-latest`)**: Instantiated via `@langchain/mistralai`, utilized efficiently for generating short, descriptive chat titles.
-- **Tavily**: Instantiated via `@tavily/core`, providing the real-time internet search capability.
-
-### 2. Search Tooling (`backend/src/ai/tools/internet.tool.js`)
-- **`internetSearch`**: Relies on the Tavily API to execute real-time web queries, retrieving up to 5 maximum results.
-- It formats the returned data into a stringified JSON array containing the Source, Title, URL, and Content, which is seamlessly sent to the frontend for rich UI component rendering.
-- **`searchInternetTool`**: Wraps the `internetSearch` function into a formal Langchain `tool` with an explicit schema (requiring a `query` string).
-
-### 3. Langchain Agents (`backend/src/ai/agents/search.agent.js`)
-- **`searchAgent`**: A dynamic agent created using `createAgent`, binding the `geminiModel` with the `searchInternetTool`. This allows Gemini to autonomously decide when to query the internet for up-to-date information.
-
-### 4. Core AI Service (`backend/src/services/ai.service.js`)
-This service acts as the bridge orchestrating AI interactions:
-- **`generateResponse`**: Invokes `searchAgent.stream` with a highly detailed `System_Prompt` that enforces source-backed, structured responses with inline citations (e.g., `[1]`). It streams the AIMessage chunks directly back to the client.
-- **`generateChatTitle`**: Passes the user's first message to `mistralModel` to generate a concise 2-4 word title.
-- **Context Management**: `buildContext` truncates chat history to the last 10 messages to maintain efficiency and stay within token limits.
-- **Citation Parsing & Formatting**: `parseCitations` and `formatResponse` extract URL footprints from the AI's response text and map them into structured `citations` objects for the frontend UI.
-
-### 5. Controller Integration (`chat.controller.js`)
-When a `POST` request to `/message` is fired, the AI interaction pipeline kicks in:
-- The controller checks if a `chatId` was provided. If missing (meaning it's a new conversation), it triggers `generateChatTitle` and persists a new `chatModel` entry.
-- **Persistent Conversational Memory**: The controller executes a database lookup inside `messageModel` fetching chronological chat history tied to the active `chatId`. 
-- This historical context is forwarded directly into `generateResponse(messages)` resolving context seamlessly.
-
-### 6. Database Memory Structure (`chat.model` & `message.model`)
-For the real-time agent to maintain long-term contextual awareness, the conversations are persisted relationally:
-- **`chat.model.js`**: Contains the root conversation instance referencing the `User` alongside the AI-generated `title`.
-- **`message.model.js`**: Chronologically maps individual pieces of text to their parent `chat`. Crucially, it enforces a strict `role` enum (`"user"` or `"ai"`) and stores the complete `parts` array to persist rich Generative UI blocks.
-- Inside `ai.service.js`, the historical array from `messageModel` is converted into Langchain's conceptual formats (`HumanMessage` & `AIMessage`).
-
----
-
-## 🔗 Frontend-Backend Integration Workflow
-To guarantee a reactive and secure user interface, the React frontend handles server communication via structured API services, hooks, and global state reducers.
-
-### 1. HTTP Client & Security (Axios)
-- Both `auth.api.js` and `chat.api.js` use custom **Axios** instances with a `baseURL` pointing to the server.
-- Every axios request establishes `withCredentials: true`, allowing the frontend to automatically transit the secure `HttpOnly` JWT Authentication Cookie.
-
-### 2. Custom Hooks Orchestration (`useChat.js`)
-- **`handleSendMessage`**: Dispatches user text to `chat.api.js` using a robust SSE chunk parser capable of reassembling fragmented JSON event packets over TCP.
-- **Real-Time Streaming**: Leverages Server-Sent Events (SSE) via the Fetch API to handle the streaming response from the AI, updating the `streamingParts` array in real-time.
-- **`handleGetChats` & `handleOpenChat`**: Fetch chat history and manage the active conversation state.
-
-### 3. Redux Global State Centralization (`store` & `slices`)
-- Any resolved API network response triggers dispatched structures to local UI states within `auth` and `chat` slices. Loaded `chats` map dynamically onto Redux memory for zero-latency switches.
-
-### 4. Parts-Based Generative UI Streaming (`useChat.js` & `MessageRenderer.jsx`)
-- Leverages a custom SSE parser to process mixed-content streams (text and dynamic UI tools). It constructs an immutable array of `parts` that instantly renders React components (like a Sources grid) when AI agents use tools, mimicking the rich experience of ChatGPT and Perplexity.
-
----
-
-## 🎨 UI Component Architecture & Formatting
-The `frontend/src/features/chat` module constructs an advanced interface combining complex React hooks with dynamic Markdown rendering.
-
-### 1. `DashBoard.jsx` (The Core Layout)
-- Central command component syncing `useChat` custom hooks with the Redux store.
-- Provides loading animations ("Thinking dots") and handles `isStreaming` state for real-time AI response rendering.
-- Manages scroll positions natively using a `ResizeObserver` to instantly scroll into view without jitter when rich Generative UI tool components abruptly enter the DOM.
-- Isolates AI "Sources" into interactive citation bars.
-
-### 2. `MarkdownComponents.jsx` (Sophisticated Parsing)
-AI responses are rendered via `react-markdown` with `remarkGfm`.
-- **Dynamic `<CodeBlock>`**: Intercepts `code` outputs, adding syntax headers and a "Copy" functionality.
-- **Inline Web Citations**: A regex-based mechanism resolves AI's internal response footnotes (e.g., `[1]`), binding them to dynamically clickable inline footnotes.
-
-### 3. `ChatInput.jsx` (Reactive Form Controls)
-- Interactive `textarea` with auto-resizing logic (up to `120px` height).
-- Intercepts physical keyboard `Enter` actions and prevents API racing conditions by disabling inputs during `isLoading` states.
-
-
----
-
-## 🔌 API Endpoints
-Endpoints are completely categorized, safeguarded, logging-enabled (via Morgan), and highly cohesive. A complete list revolves around:
-
-### **Auth Endpoints** (`/api/auth`)
-| Method | Endpoint | Description | Access | Payload/Parameters |
-| ------ | -------- | ----------- | ------ | ------------------ |
-| `POST` | `/register` | Validates inputs using Joi/Zod, hashes the password, creates a new user in MongoDB, and triggers a verification email. | Public | Body: `{ username, email, password }` |
-| `POST` | `/login` | Authenticates user identity, compares password hash, and resolves with an `HttpOnly` JWT Cookie for secure session management. | Public | Body: `{ email, password }` |
-| `GET`  | `/get-me` | Returns the currently logged-in user's profile details based on the valid JWT cookie. | Private | Headers: Cookie |
-| `GET`  | `/verify-email` | Validates an email token and marks the user's account as verified in the database. | Public | Query: `?token=...` |
-
-### **Chat Endpoints** (`/api/chat`)
-| Method | Endpoint | Description | Access | Payload/Parameters |
-| ------ | -------- | ----------- | ------ | ------------------ |
-| `GET`  | `/` | Retrieves a list of all chat sessions associated with the authenticated user, sorted by recency. | Private | Headers: Cookie |
-| `POST` | `/message` | Core AI interaction endpoint. Processes user messages, streams structured AI responses (text and tools) via Server-Sent Events (SSE), persists the `parts` array history, and auto-generates chat titles. | Private | Body: `{ message, chat? }` |
-| `GET`  | `/:chatId/messages` | Fetches the complete chronological message history for a specific chat session. | Private | Params: `chatId` |
-| `DELETE`| `/delete/:chatId` | Completely removes a chat session and all its associated messages from the database. | Private | Params: `chatId` |
-
-*(Note: Every `Private` scoped endpoint is strictly walled behind an `authUser` wrapper expecting validated JSON Web Tokens configured tightly in cookies!)*
-
----
-
-## 🗂 Project Architecture & Directory Structure
-
-```text
-Research-AI/
-│
-├── backend/                      # Server-side environment & application logic
-│   ├── src/
-│   │   ├── ai/                   # AI model instances, tools, and agents
-│   │   │   ├── agents/           # Langchain Agents logic
-│   │   │   │   └── search.agent.js # Agent utilizing search tools
-│   │   │   ├── tools/            # Specialized AI tools (Search, etc.)
-│   │   │   │   ├── internet.tool.js # Tavily Search implementation
-│   │   │   │   └── title.tool.js # Structured agent for generating chat titles
-│   │   │   └── model.js          # AI Models Initialization (Gemini, Mistral)
-│   │   ├── config/               # Database and server configurations
-│   │   │   ├── config.js         # Configuration setup
-│   │   │   └── db.js             # Mongoose connection setup (MongoDB)
-│   │   ├── controllers/          # Business logic handlers for specific routes
-│   │   │   ├── auth.controller.js # Logic for user registration, login, and logout
-│   │   │   └── chat.controller.js # Logic for handling chats and AI responses
-│   │   ├── dao/                  # Data Access Objects (DB query encapsulation)
-│   │   │   ├── chat.dao.js       # Data access operations for Chat model
-│   │   │   ├── message.dao.js    # Data access operations for Message model
-│   │   │   └── user.dao.js       # Data access operations for User model
-│   │   ├── middlewares/          # Security and request interceptors
-│   │   │   └── auth.middleware.js # Middleware to verify JWT tokens in cookies
-│   │   ├── models/               # MongoDB schema definitions using Mongoose
-│   │   │   ├── chat.model.js     # Schema for conversation metadata
-│   │   │   ├── message.model.js  # Schema for individual chat messages
-│   │   │   └── user.model.js     # Schema for user profiles and credentials
-│   │   ├── routes/               # API endpoint definitions mapping to controllers
-│   │   │   ├── auth.routes.js    # Routes for auth-related actions
-│   │   │   └── chat.routes.js    # Routes for chat and message management
-│   │   ├── services/             # Specialized logic and external integrations
-│   │   │   ├── ai.service.js     # Core AI logic (Gemini & Mistral integration)
-│   │   │   └── mail.service.js   # Email dispatch logic for verification
-│   │   ├── validators/           # Request body validation and sanitization
-│   │   │   └── auth.validator.js # Joi/Zod validators for auth inputs
-│   │   └── app.js                # Main Express application configuration
-│   ├── package.json              # Backend dependencies and execution scripts
-│   ├── server.js                 # Entry point for the server
-│   └── .env                      # Environment secrets (MongoDB, API Keys, JWT)
-│
-└── frontend/                     # Client-Side Application (React + Vite)
-    ├── public/                   # Static assets accessible globally
-    │   └── vite.svg              # Vite branding asset
-    ├── src/
-    │   ├── APP/                  # Global application-level logic & styling
-    │   │   ├── routes/
-    │   │   │   └── AppRoutes.jsx # Navigation routing (Public vs Protected)
-    │   │   ├── store/
-    │   │   │   └── App.store.js  # Centralized Redux store setup
-    │   │   ├── App.jsx           # Root UI Layout component
-    │   │   └── index.css         # Global CSS & Tailwind directives
-    │   ├── features/             # Scalable feature-based directory pattern
-    │   │   ├── auth/             # Authentication & User Management
-    │   │   │   ├── components/
-    │   │   │   │   └── Protected.jsx # Authorization wrapper for routes
-    │   │   │   ├── hooks/
-    │   │   │   │   └── useAuth.js   # Hook for calling registration/login
-    │   │   │   ├── pages/
-    │   │   │   │   ├── Login.jsx    # User Login page interface
-    │   │   │   │   └── Register.jsx # Account creation page interface
-    │   │   │   ├── services/
-    │   │   │   │   └── auth.api.js  # Axios endpoints for Auth API
-    │   │   │   └── slice/
-    │   │   │       └── auth.slice.js # Global Auth state (User, Status)
-    │   │   └── chat/             # Interactive Assistant & Real-time Chat
-    │   │       ├── components/
-    │   │       │   ├── ChatInput.jsx # Interactive message composition field
-    │   │       │   ├── MarkdownComponents.jsx # Rich rendering for AI responses
-    │   │       │   ├── Navbar.jsx    # Application top navigation menu
-    │   │       │   ├── Reuse.jsx     # Collection of reusable UI elements
-    │   │       │   └── Sidebar.jsx   # List of active conversations/history
-    │   │       ├── hooks/
-    │   │       │   └── useChat.js    # logic for AI response & SSE flow
-    │   │       ├── pages/
-    │   │       │   ├── DashBoard.jsx # The main primary chat dashboard
-    │   │       │   ├── Landing.jsx   # Project Overview & Welcome page
-    │   │       │   └── Profile.jsx   # User identity & security settings
-    │   │       ├── services/
-    │   │       │   ├── chat.api.js   # Axios endpoints for Chat/History API
-
-    │   │       ├── shared/
-    │   │       │   ├── global.js     # Shared UI constants & helper functions
-    │   │       │   └── LogoIcon.jsx  # Scalable logo component
-    │   │       ├── slices/
-    │   │       │   └── chat.slices.js # Global Chat state (Messages, Threads)
-    │   │       └── styles/
-    │   │           ├── landing.css   # Styles specifically for Landing page
-    │   │           └── navbar.css    # Styles specifically for Navbar
-    │   └── main.jsx                  # Main React mount point and entry script
-    ├── eslint.config.js          # ESLint rules for code quality
-    ├── index.html                # Root HTML template for the SPA
-    ├── package.json              # Frontend dependencies (React, Redux, etc.)
-    └── vite.config.js            # Vite bundler configuration and proxying
-├── flow.md                       # Technical workflow specifications (e.g. logout flow)
-├── improve.md                    # Production deployment and optimization checklist
-└── Readme.md                     # Project documentation and architecture guide
+```sh
+npm ci --include=dev --prefix frontend
+npm run build --prefix frontend
+npm ci --omit=dev --prefix backend
+npm start --prefix backend
 ```
 
----
+For either deployment, check `/api/health`, test email verification and Google sign-in, then send a question and reopen a citation after refreshing the conversation.
 
-## 🤝 Contributing
-Contributions are welcome! Please follow these steps:
-1. Fork the project.
-2. Create your feature branch (`git checkout -b feature/AmazingFeature`).
-3. Commit your changes (`git commit -m 'Add some AmazingFeature'`).
-4. Push to the branch (`git push origin feature/AmazingFeature`).
-5. Open a Pull Request.
+## Troubleshooting
 
----
+| Symptom | What to check |
+| --- | --- |
+| Sign-in fails or the session disappears | Match `CLIENT_URL` to the exact browser origin, including the port. Use HTTPS for both production origins and check the registered Google callback. |
+| Verification email never arrives | Check the sender and Gmail refresh token, then request a new email. In development, the registration response also includes a `verificationUrl`. |
+| The deployed browser calls localhost | Rebuild the frontend with the public `VITE_API_BASE_URL` and deploy the rebuilt image. |
+| The whole answer appears at once | Check whether the API host or reverse proxy buffers SSE responses. |
+| Reading chats works but deletion fails | Check that the MongoDB deployment supports transactions. |
 
-## 📜 License
-Distributed under the MIT License. See `LICENSE` for more information.
+## Contributing
 
----
+Open a pull request with a short description of the change, the checks you ran, and screenshots for interface changes.
 
-## 📧 Contact
-Ghansham Jadhav - [ghanshamjadhav204@gmail.com](mailto:ghanshamjadhav204@gmail.com)
+**Maintainer** · [Ghansham Jadhav](mailto:ghanshamjadhav204@gmail.com) · [GitHub repository](https://github.com/sham-jadhav03/Research-AI)
 
-Project Link: [https://github.com/sham-jadhav03/Research-AI](https://github.com/sham-jadhav03/Research-AI)
+## License
+
+The project is listed as MIT. The [backend package](backend/package.json) declares ISC, and the repository has no top-level `LICENSE` file.

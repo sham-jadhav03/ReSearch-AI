@@ -12,8 +12,8 @@ const MessageItem = React.memo(({ message }) => {
   return (
     <div className={`research-message ${isUser ? "is-user" : "is-assistant"}`}>
       {!isUser && (
-        <div className="research-message__mark" aria-label="ResearchAI response">
-          <LogoIcon size={15} color="var(--color-primary-fg)" />
+        <div className="research-message__mark" role="img" aria-label="ResearchAI response">
+          <LogoIcon size={29} />
         </div>
       )}
       <div className={`research-message__content ${isUser ? "is-user" : ""}`}>
@@ -38,10 +38,10 @@ const MessageItem = React.memo(({ message }) => {
           <div className="research-sources">
             <div className="research-sources__heading">
               <span><i className="ri-links-line" aria-hidden="true" /> References</span>
-              <span>{message.citations.length} sources</span>
+              <span>{message.citations.length} {message.citations.length === 1 ? "source" : "sources"}</span>
             </div>
             <div className="research-sources__list">
-              {message.citations.map((citation, i) => {
+              {message.citations.map((citation) => {
                 const safeUrl = getSafeExternalUrl(citation.url);
                 const content = (
                   <>
@@ -52,7 +52,7 @@ const MessageItem = React.memo(({ message }) => {
                       <span className="research-source-card__title">{citation.title || "Untitled source"}</span>
                       {safeUrl && <span className="research-source-card__url">{new URL(safeUrl).hostname}</span>}
                     </span>
-                    <i className="ri-arrow-up-right-line research-source-card__arrow" aria-hidden="true" />
+                    <i className="ri-arrow-right-up-line research-source-card__arrow" aria-hidden="true" />
                   </>
                 );
                 const className = "research-source-card";
@@ -63,7 +63,6 @@ const MessageItem = React.memo(({ message }) => {
                     href={safeUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    style={{ animationDelay: `${i * 70}ms` }}
                     className={`${className} cursor-pointer`}
                   >
                     {content}
@@ -72,7 +71,6 @@ const MessageItem = React.memo(({ message }) => {
                   <span
                     key={citation.index}
                     aria-label={`${citation.title || "Source"} (link unavailable)`}
-                    style={{ animationDelay: `${i * 70}ms` }}
                     className={`${className} is-unavailable`}
                   >
                     {content}

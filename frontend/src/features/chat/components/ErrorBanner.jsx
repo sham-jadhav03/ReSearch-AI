@@ -146,7 +146,7 @@ const ErrorBanner = ({ message, onDismiss, errorCode, onRetry, onLogin, onReopen
         {config.showLogin && (
           <button
             onClick={handleLogin}
-            className="cursor-pointer rounded-lg border border-blue-500/30 bg-blue-500/20 px-3 py-1.5 text-xs font-medium text-blue-300 transition-colors hover:border-blue-500/50 hover:bg-blue-500/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400"
+            className="cursor-pointer rounded-lg border border-blue-500/30 bg-surface-primary px-3 py-1.5 text-sm font-medium text-primary transition-colors hover:border-blue-500/50 hover:bg-blue-500/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400"
           >
             <i className="ri-login-box-line mr-1" />
             Log In

@@ -3,6 +3,8 @@ import { useNavigate } from "react-router";
 import { useChat } from "../hooks/useChat";
 import { useDispatch, useSelector } from "react-redux";
 import { setCurrentChatId, setError } from "../state/chat.slices";
+import ThemeToggle from "../components/ui/ThemeToggle";
+import LogoIcon from "../shared/LogoIcon";
 import Sidebar from "../components/Sidebar";
 import ChatInput from "../components/ChatInput";
 import ErrorBanner from "../components/ErrorBanner";
@@ -133,6 +135,7 @@ const DashBoard = () => {
 
   useEffect(() => {
     const handleNewResearchShortcut = (event) => {
+      if (event.isComposing || event.target.closest?.("dialog")) return;
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
         event.preventDefault();
         startNewChat();
@@ -202,9 +205,10 @@ const DashBoard = () => {
             <i className="ri-menu-line" aria-hidden="true" />
           </button>
           <div className="research-topbar__title">
-            <span className="research-topbar__eyebrow">Research workspace</span>
-            <span className="research-topbar__session">{currentChatTitle || "New conversation"}</span>
+            <i className="ri-chat-3-line" aria-hidden="true" />
+            <span>{currentChatTitle || "New conversation"}</span>
           </div>
+          <ThemeToggle />
           <button type="button" onClick={startNewChat} aria-label="New research" className="research-mobile-menu">
             <i className="ri-add-line" aria-hidden="true" />
           </button>
@@ -229,9 +233,6 @@ const DashBoard = () => {
         {/* Messages */}
         <div ref={scrollContainerRef} className="research-scroll" onScroll={handleTranscriptScroll}>
           <div className="research-transcript">
-            {/* Empty state */}
-            {isEmpty && <EmptyState key={currentChatId} handleSuggestion={handleSuggestion} handleComparison={handleComparison} disabled={chat.isSending} />}
-
             {isLoadingCurrentChat && (
               <div
                 role="status"
@@ -252,6 +253,12 @@ const DashBoard = () => {
 
         {/* Input Area */}
         <div className="research-composer">
+          {isEmpty && (
+            <div className="research-intro">
+              <LogoIcon size={46} />
+              <h1>What would you like to <em>research?</em></h1>
+            </div>
+          )}
           <div className="research-composer-tools">
             <span role="status" className="text-sm text-text-secondary">{visibleRequestStatus || historyNotice}</span>
             {!isEmpty && scrollPosition?.chatId === currentChatId && (
@@ -268,6 +275,9 @@ const DashBoard = () => {
             textAreaRef={textAreaRef}
             suggestions={SUGGESTIONS}
           />
+          {isEmpty && (
+            <EmptyState key={currentChatId} handleSuggestion={handleSuggestion} handleComparison={handleComparison} disabled={chat.isSending} />
+          )}
         </div>
       </section>
       {chatToDelete && <DeleteChatDialog chat={chatToDelete} onDelete={confirmDeleteChat} onDismiss={() => setChatToDelete(null)} />}

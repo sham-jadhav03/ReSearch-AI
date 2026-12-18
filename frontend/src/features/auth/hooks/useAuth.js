@@ -16,10 +16,10 @@ export const useAuth = () => {
       // — the user must confirm their email first. Do NOT call setUser here:
       // treating the 201 as a login lands the user on DashBoard with no cookie,
       // and the next authed request 401s them straight back out.
-      return { success: true, verified: data.verified !== false, user: data.user ?? null };
+      return { success: true, verified: data.verified !== false, verificationEmailSent: data.verificationEmailSent, user: data.user ?? null };
     } catch (error) {
       dispatch(
-        setError(error.response?.data?.message || "Registration failed"),
+        setError(error.response?.data?.errors?.[0]?.msg || error.response?.data?.message || "Could not create your account. Please try again."),
       );
       return { success: false, verified: false, user: null };
     } finally {
@@ -35,7 +35,7 @@ export const useAuth = () => {
       dispatch(setUser(data.user));
       return true;
     } catch (error) {
-      dispatch(setError(error.response?.data?.message || "Login failed"));
+      dispatch(setError(error.response?.data?.errors?.[0]?.msg || error.response?.data?.message || "Could not sign in. Please try again."));
       return false;
     } finally {
       dispatch(setLoading(false));
@@ -60,10 +60,13 @@ export const useAuth = () => {
   async function handleLogout() {
     try {
       dispatch(setLoading(true));
+      dispatch(setError(null));
       await logoutApi();
       dispatch(setUser(null));
+      return true;
     } catch (error) {
-      dispatch(setError(error.response?.data?.message || "Logout failed"));
+      dispatch(setError(error.response?.data?.message || "Could not sign out. Please try again."));
+      return false;
     } finally {
       dispatch(setLoading(false));
     }

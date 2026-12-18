@@ -1,5 +1,6 @@
 import SyntaxHighlighter from "react-syntax-highlighter/dist/esm/prism-light";
-import { oneDark } from "react-syntax-highlighter/dist/esm/styles/prism";
+import { useTheme } from "../../../../APP/useTheme";
+import { oneDark, oneLight } from "react-syntax-highlighter/dist/esm/styles/prism";
 import bash from "react-syntax-highlighter/dist/esm/languages/prism/bash";
 import c from "react-syntax-highlighter/dist/esm/languages/prism/c";
 import cpp from "react-syntax-highlighter/dist/esm/languages/prism/cpp";
@@ -57,6 +58,7 @@ const aliases = {
 };
 
 const CodeSyntaxBlock = ({ language, code }) => {
+  const { theme } = useTheme();
   const normalizedLanguage = language?.toLowerCase();
   const resolvedLanguage = aliases[normalizedLanguage] || normalizedLanguage;
 
@@ -74,7 +76,7 @@ const CodeSyntaxBlock = ({ language, code }) => {
   return (
     <SyntaxHighlighter
       language={resolvedLanguage}
-      style={oneDark}
+      style={theme === "dark" ? oneDark : oneLight}
       PreTag="div"
       customStyle={{
         margin: 0,

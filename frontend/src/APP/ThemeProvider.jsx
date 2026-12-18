@@ -8,7 +8,7 @@ const getInitialTheme = () => {
   } catch {
     // Theme persistence is optional in restricted browser contexts.
   }
-  return "dark";
+  return "light";
 };
 
 export const ThemeProvider = ({ children }) => {
@@ -16,6 +16,7 @@ export const ThemeProvider = ({ children }) => {
 
   useLayoutEffect(() => {
     document.documentElement.dataset.theme = theme;
+    document.querySelector('meta[name="theme-color"]')?.setAttribute("content", theme === "dark" ? "#111425" : "#fbfaf7");
     try {
       localStorage.setItem("research-ai-theme", theme);
     } catch {
