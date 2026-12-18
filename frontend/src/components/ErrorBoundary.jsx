@@ -4,7 +4,7 @@ const ErrorFallback = ({ error, onReset }) => (
   <div className="flex h-screen w-full flex-col items-center justify-center bg-app px-6 text-text-primary">
     <div className="w-full max-w-md rounded-2xl border border-red-500/30 bg-surface-primary p-8 text-center shadow-2xl">
       <div className="mx-auto mb-5 flex h-12 w-12 items-center justify-center rounded-full bg-red-500/15">
-        <i className="ri-error-warning-line text-2xl text-red-400" />
+        <i className="ri-error-warning-line text-2xl text-danger" />
       </div>
       <h1 className="text-xl font-semibold text-text-primary">Something went wrong</h1>
       <p className="mt-2 text-sm leading-relaxed text-text-secondary">
@@ -16,7 +16,7 @@ const ErrorFallback = ({ error, onReset }) => (
           <summary className="cursor-pointer text-xs text-text-muted">
             Error details
           </summary>
-          <pre className="mt-2 whitespace-pre-wrap text-xs text-red-300/80">
+          <pre className="mt-2 whitespace-pre-wrap text-xs wrap-anywhere text-danger">
             {error.message}
           </pre>
         </details>
@@ -30,7 +30,7 @@ const ErrorFallback = ({ error, onReset }) => (
         </button>
         <button
           onClick={() => window.location.reload()}
-          className="flex-1 cursor-pointer rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-primary-fg transition-colors hover:bg-text-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-text-primary"
+          className="flex-1 cursor-pointer rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-primary-fg transition-colors hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-text-primary"
         >
           Reload page
         </button>

@@ -181,9 +181,27 @@ export const MessageRenderer = ({ parts, citations = EMPTY_CITATIONS, streaming 
 
   if (!parts || parts.length === 0) return null;
 
+  // Collect successful lookups in one line. Older results still show their original source cards.
+  const searches = new Set();
+  const pages = new Set();
+  const visibleParts = parts.filter((part) => {
+    if (part.type !== "dynamic-tool" || part.state !== "done" || !isRetrievalTool(part.toolName)) return true;
+    const { passages, error } = readRetrievalResult(part.output);
+    if (error || !passages.length || !passages.every((passage) => passage.id && passage.url)) return true;
+    const urls = part.toolName === "readSource" ? pages : searches;
+    for (const passage of passages) urls.add(passage.url);
+    return false;
+  });
+
   return (
     <>
-      {parts.map((part, index) => {
+      {(searches.size > 0 || pages.size > 0) && (
+        <div className="research-lookup">
+          {searches.size > 0 && <span><i className="ri-global-line" aria-hidden="true" />{searches.size} search {searches.size === 1 ? "result" : "results"}</span>}
+          {pages.size > 0 && <span><i className="ri-book-open-line" aria-hidden="true" />{pages.size} {pages.size === 1 ? "page" : "pages"} read</span>}
+        </div>
+      )}
+      {visibleParts.map((part, index) => {
         if (part.type === "text") {
           return (
             <ReactMarkDown

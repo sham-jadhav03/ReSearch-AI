@@ -8,7 +8,7 @@ export default function StreamingBubble({ streamingParts }) {
   return (
     <div className="research-message is-assistant">
       <span className="research-message__mark" aria-hidden="true">
-        <LogoIcon size={15} color="var(--color-primary-fg)" />
+        <LogoIcon size={29} />
       </span>
       <div className="research-message__content">
         <div className="research-message__body">

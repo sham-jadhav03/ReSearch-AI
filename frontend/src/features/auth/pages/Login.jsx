@@ -4,6 +4,7 @@ import { useAuth } from "../hooks/useAuth";
 import { useSelector } from "react-redux";
 import GoogleIcon from "../components/GoogleIcon";
 import { googleLoginUrl } from "../services/auth.api";
+import PasswordField from "../components/PasswordField";
 import AuthLayout from "../components/AuthLayout";
 
 
@@ -44,77 +45,54 @@ const Login = () => {
   }
 
   return (
-      <AuthLayout
-        eyebrow="Your workspace"
-        title="Sign in to ResearchAI"
-        description="Sign in to return to your research and saved conversations."
-      >
-            <form onSubmit={handleSubmit} className="auth-form">
-              {error && (
-                <p id="login-error" role="alert" className="auth-alert">
-                  {error}
-                </p>
-              )}
-              {googleAuthFailed && (
-                <p role="alert" className="auth-alert">
-                  Google sign-in failed. Please try again.
-                </p>
-              )}
-              <div className="auth-form__field">
-                <label
-                  htmlFor="email"
-                >
-                  Email
-                </label>
-                <input
-                  id="email"
-                  type="email"
-                  autoComplete="username"
-                  aria-describedby={error ? "login-error" : undefined}
-                  value={email}
-                  onChange={(e) => {
-                    setEmail(e.target.value);
-                  }}
-                  placeholder="Enter your email"
-                  required
-                />
-              </div>
+    <AuthLayout
+      title="Welcome back"
+      description="Sign in to continue your research."
+    >
+      <form onSubmit={handleSubmit} className="auth-form">
+        {error && (
+          <p id="login-error" role="alert" className="auth-alert">
+            {error}
+          </p>
+        )}
+        {googleAuthFailed && (
+          <p role="alert" className="auth-alert">
+            Google sign-in failed. Please try again.
+          </p>
+        )}
+        <div className="auth-form__field">
+          <label htmlFor="email">Email</label>
+          <input
+            id="email"
+            type="email"
+            autoComplete="username"
+            aria-describedby={error ? "login-error" : undefined}
+            value={email}
+            onChange={(e) => {
+              setEmail(e.target.value);
+            }}
+            placeholder="Enter your email"
+            required
+          />
+        </div>
 
-              <div className="auth-form__field">
-                <label
-                  htmlFor="password"
-                >
-                  Password
-                </label>
-                <input
-                  id="password"
-                  type="password"
-                  autoComplete="current-password"
-                  aria-describedby={error ? "login-error" : undefined}
-                  placeholder="Enter your password"
-                  value={password}
-                  onChange={(e) => {
-                    setPassword(e.target.value);
-                  }}
-                  required
-                />
-              </div>
+        <PasswordField value={password} onChange={setPassword} errorId={error ? "login-error" : undefined} />
 
-              <button type="submit" className="auth-form__submit" disabled={loading}>
-                <span>{loading ? "Signing in…" : "Continue to your workspace"}</span>
-                <i className="ri-arrow-right-line" aria-hidden="true" />
-              </button>
-            </form>
+        <button type="submit" className="auth-form__submit" disabled={loading}>
+          <span>{loading ? "Signing in…" : "Continue to your workspace"}</span>
+          <i className="ri-arrow-right-line" aria-hidden="true" />
+        </button>
+      </form>
 
-            <GoogleIcon googleLoginUrl={googleLoginUrl} />
+      <GoogleIcon googleLoginUrl={googleLoginUrl} />
 
-            <p className="auth-switch">
-              Don&apos;t have an account?{" "}
-              <Link to="/register">
-                Register
-              </Link>
-            </p>
-      </AuthLayout>
+      <p className="auth-switch">
+        Don&apos;t have an account?{" "}
+        <Link to="/register">
+          Create an account
+        </Link>
+      </p>
+    </AuthLayout>
   );
 };
 
