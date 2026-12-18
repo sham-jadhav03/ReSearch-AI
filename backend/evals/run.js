@@ -13,6 +13,7 @@ const evaluate = async ({ id, question, results, backend }) => {
   const { searchAgent } = await load("ai/agent/search.agent.js");
   const { generateResponse } = await load("services/ai.service.js");
   tavily.search = async () => ({ results });
+  tavily.extract = async () => ({ results: [], failedResults: [] });
   let model;
 
   for (const modelId of FALLBACK_CHAIN) {

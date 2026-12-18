@@ -18,15 +18,7 @@ import {
 } from "../state/chat.slices";
 import { useDispatch, useSelector, useStore } from "react-redux";
 import { useCallback, useRef, useState } from "react";
-
-function hasSearchResults(result) {
-  try {
-    const sources = typeof result === "string" ? JSON.parse(result) : result;
-    return Array.isArray(sources) && sources.length > 0;
-  } catch {
-    return false;
-  }
-}
+import { isRetrievalTool, readRetrievalResult, retrievalProgress } from "../shared/retrievalResult";
 
 export const useChat = () => {
   const dispatch = useDispatch();
@@ -55,7 +47,8 @@ export const useChat = () => {
       let streamStarted = false;
       let isWriting = false;
       let foundSources = false;
-      const activeSearches = new Set();
+      let retrievalError = "";
+      const activeRetrievals = new Map();
       let frame = null;
 
       dispatch(setError(null));
@@ -151,9 +144,9 @@ export const useChat = () => {
               }
 
               if (parsed.type === "tool-call-start") {
-                if (parsed.toolName === "internetSearch" && !isWriting) {
-                  activeSearches.add(parsed.toolCallId);
-                  setRequestStatus("Searching the web…");
+                if (isRetrievalTool(parsed.toolName) && !isWriting) {
+                  activeRetrievals.set(parsed.toolCallId, parsed.toolName);
+                  setRequestStatus(retrievalProgress(parsed.toolName));
                 }
                 const exists = streamingPartsRef.current.some(
                   (p) =>
@@ -214,10 +207,18 @@ export const useChat = () => {
                     p.state === "streaming",
                 );
                 const toolName = parsed.toolName ?? partsArray[activeToolIndex]?.toolName;
-                if (toolName === "internetSearch" && !isWriting) {
-                  activeSearches.delete(parsed.toolCallId);
-                  foundSources ||= hasSearchResults(parsed.result);
-                  if (!activeSearches.size) setRequestStatus(foundSources ? "Preparing answer…" : "No sources returned.");
+                if (isRetrievalTool(toolName) && !isWriting) {
+                  activeRetrievals.delete(parsed.toolCallId);
+                  const { passages, error } = readRetrievalResult(parsed.result);
+                  foundSources ||= passages.length > 0;
+                  if (error) retrievalError = error;
+
+                  const nextTool = activeRetrievals.values().next().value;
+                  if (nextTool) {
+                    setRequestStatus(retrievalProgress(nextTool));
+                  } else {
+                    setRequestStatus(foundSources ? "Preparing answer…" : retrievalError || "No sources returned.");
+                  }
                 }
                 if (activeToolIndex !== -1) {
                   partsArray[activeToolIndex] = {
