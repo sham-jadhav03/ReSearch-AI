@@ -21,7 +21,8 @@ app.use(helmet({
 app.use(express.json({ limit: "10kb" }));
 app.use(express.urlencoded({ extended: true, limit: "10kb" }));
 app.use(cookieParser());
-app.use(morgan("dev", {
+morgan.token("request-path", (req) => req.originalUrl.split("?", 1)[0]);
+app.use(morgan(":method :request-path :status :response-time ms", {
   skip: (req, res) => {
     const isEmailVerification = req.path.includes("/verify-email") && req.query.token;
     const isGoogleOAuthCallback = req.path === "/api/auth/google/callback";
