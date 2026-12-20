@@ -2,7 +2,7 @@
 
 **Ask a question. Check the evidence.** ResearchAI is a web research assistant that streams answers and lets you open a numbered citation to read the exact passage behind a claim. Saved conversations keep the answer and its sources together.
 
-[Run locally](#run-locally) · [How it works](#how-it-works) · [API](#api) · [Tests](#tests) · [Deployment](#deployment) · [Troubleshooting](#troubleshooting)
+[Docker Compose](#local-docker-compose) · [Run locally](#run-locally) · [How it works](#how-it-works) · [API](#api) · [Tests](#tests) · [Deployment](#deployment) · [Troubleshooting](#troubleshooting)
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="frontend/public/observatory-night.webp">
@@ -15,6 +15,21 @@
 - **Research a question.** Sign in, choose a prompt suggestion, edit it, and press **Enter** to send. Use **Shift + Enter** for a new line. Follow up in the same conversation or find it later by title.
 - **Compare search APIs.** In a new conversation, select **Compare search APIs**. Try Brave Search, Tavily, and Exa with **2,000 basic searches per month** and a **$15 monthly budget**. The table shows estimated costs, usage limits, and the passages behind them. Missing or conflicting terms are flagged. [View a worked example with fictional plans](backend/evals/demo.md).
 - **Read on any screen.** Open history from the menu on mobile. Switch between light and dark themes in the workspace or profile. The app starts in light mode and remembers your choice in the browser.
+
+## Local Docker Compose
+
+To run the whole stack at [localhost:8080](http://localhost:8080), use Node.js 24 and Docker with Linux containers and a recent Compose plugin. From the repository root, create `backend/.env` from [the template](backend/.env.example) if missing. Fill in the Google, Gmail, Gemini, Groq and Tavily settings from [backend setup](#2-configure-the-backend). Add `http://localhost:8080/api/auth/google/callback` to the Google web client's allowed redirects.
+
+```sh
+node infra/docker/setup-local.mjs
+docker compose config --quiet
+docker compose up -d --build --wait --wait-timeout 180
+docker compose ps
+```
+
+Check [API readiness](http://localhost:8080/api/health). Only the loopback proxy publishes a port. It routes `/api` to Express, streams chat events and serves the React app through the frontend container. The API uses an isolated MongoDB replica set with its own volume.
+
+The setup command creates private credentials in `backend/.env.compose` and `infra/docker/.env.mongo`. Keep both files with your local database. Re-running setup preserves the credentials. Use `docker compose stop` to pause the stack and `docker compose up -d --wait` to resume. Removing volumes erases this database. See the [Phase 1 workbook](.doc/implementation.md#phase-1-run-the-stack-locally) for verification and recovery steps.
 
 ## Run locally
 

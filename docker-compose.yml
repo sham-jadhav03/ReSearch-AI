@@ -1,0 +1,85 @@
+# Local development only. Prepare credentials with node infra/docker/setup-local.mjs.
+services:
+  mongo:
+    image: mongo:8.0@sha256:409c6c0c62512e19f2b24460e17d5114ed147d555ef4b782d72c902cb816c81c
+    restart: unless-stopped
+    env_file: ./infra/docker/.env.mongo
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: local_admin
+    # Keep the internal replica key in a Linux volume with MongoDB-only access.
+    entrypoint:
+      - bash
+      - -ec
+      - |
+        if [ ! -s /data/configdb/rs.key ]; then
+          umask 077
+          openssl rand -base64 512 > /data/configdb/rs.key
+          chown mongodb:mongodb /data/configdb/rs.key
+        fi
+        exec docker-entrypoint.sh mongod --replSet rs0 --bind_ip_all --keyFile /data/configdb/rs.key --oplogSize 128
+    volumes:
+      - mongo-data:/data/db
+      - mongo-config:/data/configdb
+      - ./infra/docker/mongo-init.js:/docker-entrypoint-initdb.d/research.js:ro
+      - ./infra/docker/mongo-ready.js:/opt/mongo-ready.js:ro
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--norc", "--file", "/opt/mongo-ready.js"]
+      start_period: 30s
+      start_interval: 4s
+      interval: 20s
+      timeout: 8s
+      retries: 5
+    stop_grace_period: 30s
+    networks: [database]
+
+  backend:
+    image: research-api:local
+    build:
+      context: ./backend
+      dockerfile: dockerfile
+    restart: unless-stopped
+    env_file:
+      - ./backend/.env
+      - ./backend/.env.compose
+    depends_on:
+      mongo:
+        condition: service_healthy
+    stop_grace_period: 20s
+    networks: [default, database]
+
+  frontend:
+    image: research-web:local
+    build:
+      context: ./frontend
+      dockerfile: dockerfile
+      args:
+        VITE_API_BASE_URL: ""
+    restart: unless-stopped
+
+  edge:
+    image: nginx:stable-alpine@sha256:83cc137be6094da4a311e2882a048eb15d463ff06250f4c05dd611d27468bdce
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8080:80"
+    volumes:
+      - ./infra/nginx/local.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on:
+      frontend:
+        condition: service_healthy
+      backend:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO /dev/null http://127.0.0.1/ && wget -qO- http://127.0.0.1/api/health | grep -q '\"database\":\"connected\"'"]
+      start_period: 10s
+      start_interval: 2s
+      interval: 20s
+      timeout: 5s
+      retries: 3
+
+networks:
+  database:
+    internal: true
+
+volumes:
+  mongo-data:
+  mongo-config:
