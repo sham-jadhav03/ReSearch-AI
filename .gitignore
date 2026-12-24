@@ -2,8 +2,9 @@ node_modules
 .env
 .env.*
 !.env.example
+/candidate.env
+/previous.env
 .vscode
-.github
 temp.txt
 flow.md
 frontend-performance-prompts.md

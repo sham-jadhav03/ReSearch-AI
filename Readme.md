@@ -182,6 +182,14 @@ npm run test:e2e
 
 The separate [answer evaluation](backend/evals/README.md) uses fixed search results and a live model. Running it requires backend credentials and consumes provider quota.
 
+## Continuous integration
+
+[GitHub Actions](.github/workflows/ci.yml) runs backend tests and frontend lint, build, and Chromium tests on branch pushes and pull requests. Both checks must pass before Docker builds the two Linux AMD64 images. Trivy reports High and Critical vulnerabilities. A scan error or a finding at either severity with an available fix stops the release.
+
+After a successful push to `main`, the workflow publishes the scanned images to GHCR as `research-api:sha-<full-commit>` and `research-web:sha-<full-commit>`. The web build uses an empty `VITE_API_BASE_URL` so the reverse proxy can route `/api` on the same origin.
+
+For a manual deployment, open the successful [workflow run](https://github.com/sham-jadhav03/ReSearch-AI/actions/workflows/ci.yml) and download the `release-<full-commit>` artifact. Its `candidate.env` contains the two verified image digests. Save the previous working pair for rollback. Follow the [deployment guide](.doc/implementation.md#phase-3-deploy-manually-to-a-vm) when you're ready to use them.
+
 ## Deployment
 
 ### Separate Docker images
