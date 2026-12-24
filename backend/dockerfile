@@ -11,7 +11,9 @@ WORKDIR /app
 
 # 1. install production dependencies first for optimal docker caching
 COPY package*.json ./
-RUN npm ci --omit=dev && npm cache clean --force
+# The runtime starts with node directly. Drop npm and its build-only dependencies.
+RUN npm ci --omit=dev && npm cache clean --force \
+    && rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx
 
 # 2. copy the runtime application source (excludes .env, tests, logs);
 COPY --chown=node:node src ./src

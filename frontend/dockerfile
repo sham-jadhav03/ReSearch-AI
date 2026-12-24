@@ -21,6 +21,11 @@ RUN npm run build
 
 FROM nginxinc/nginx-unprivileged:alpine AS production
 
+# Apply Alpine security updates, then restore the unprivileged runtime user.
+USER root
+RUN apk upgrade --no-cache
+USER nginx
+
 # Serve static files only. The Compose edge proxy handles API traffic.
 COPY nginx.conf /etc/nginx/conf.d/default.conf
 

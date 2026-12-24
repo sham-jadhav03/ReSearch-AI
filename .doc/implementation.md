@@ -1,6 +1,6 @@
 # ResearchAI · Manual DevOps implementation guide
 
-Use this workbook alongside [devops.md](devops.md). **Work through one phase at a time.** Phases 0 and 1 record the native and container checks. Phases 2–7 remain planned. Check a box only after you have seen the expected result.
+Use this workbook alongside [devops.md](devops.md). **Work through one phase at a time.** Phases 0 and 1 record the native and container checks. Phase 2 covers the automated checks and image release. Phases 3–7 remain planned. Check a box only after you have seen the expected result.
 
 [Preparation](#phase-0-establish-a-baseline) · [Compose](#phase-1-run-the-stack-locally) · [Every endpoint](#endpoint-checklist) · [CI and images](#phase-2-test-and-publish-images) · [Cloud VM](#phase-3-deploy-manually-to-a-vm) · [HTTPS and releases](#phase-4-enable-https-and-rehearse-releases) · [Monitoring](#phase-5-monitor-and-recover) · [Terraform](#phase-6-reproduce-the-infrastructure) · [Kubernetes](#phase-7-practice-kubernetes)
 
@@ -12,7 +12,7 @@ Use this workbook alongside [devops.md](devops.md). **Work through one phase at 
 | --- | --- |
 | [Backend Dockerfile](../backend/dockerfile) and [frontend Dockerfile](../frontend/dockerfile) | Both filenames are lowercase `dockerfile`. Specify the filename explicitly on Linux. Both images already have health checks and both build contexts have a `.dockerignore`. |
 | [Frontend Nginx file](../frontend/nginx.conf) | The frontend image copies this file for static assets and React fallback. The [local edge proxy](../infra/nginx/local.conf) handles API and streaming routes. |
-| [Local Compose stack](../docker-compose.yml) | Phase 1 uses four services. The [Git ignore rules](../.gitignore) still exclude `.github`, which affects Phase 2. |
+| [Local Compose stack](../docker-compose.yml) | Phase 1 uses four services. The [CI workflow](../.github/workflows/ci.yml) packages the API and web services for deployment. |
 | [Express application](../backend/src/app.js) and [React routes](../frontend/src/APP/routes/AppRoutes.jsx) | There are 14 API method/path pairs and five named browser routes. Use the checklist below for each environment. Existing browser tests use simulated responses. |
 
 ### The deployment you will build
@@ -276,19 +276,39 @@ Check for provider lookup progress, a final comparison table, evidence where ava
 
 ### 2A. Pull request checks
 
-- [ ] Replace the broad `.github` ignore rule with a narrower rule or remove it. Plan `.github/workflows/ci.yml`. Check `git check-ignore -v .github/workflows/ci.yml` for remaining exclusions, then confirm the file appears in `git status --short` before committing.
-- [ ] Choose the branch from which you will release. The checkout is on `devops`. Verify the repository's default and protected branches yourself. Configure pull requests and pushes as triggers. A runner is the machine executing a job. Each job needs its own checkout and dependencies.
-- [ ] Give test jobs read-only repository access. [Pin third-party actions to reviewed commit SHAs](https://docs.github.com/en/actions/reference/security/secure-use). Use Node 24 with both package lockfiles as npm cache inputs.
-- [ ] Create a backend job for `npm ci --prefix backend` and `npm test --prefix backend`. The API runs JavaScript directly. Its Docker build is the packaging step.
-- [ ] Create a frontend job for installation, linting and the production build from Phase 0. In `frontend/` run `npx playwright install --with-deps chromium` on the Linux runner, then `npm run test:e2e`. Retain sanitized failure reports. Keep real credentials out of pull requests.
-- [ ] Require both jobs before the image job. Build both Phase 1 images on the target architecture. Scan the two images with your chosen scanner, review findings, and define which unresolved findings block promotion. A pull request stops here.
-- [ ] Try a failing test on a disposable branch. Check that publishing stays blocked. Fix it and confirm a green run.
+Follow the [CI workflow](../.github/workflows/ci.yml) in [GitHub Actions](https://github.com/sham-jadhav03/ReSearch-AI/actions/workflows/ci.yml). A runner is the temporary machine GitHub assigns to a job. The workflow runs on pull requests and branch pushes. Only a push to this repository's default branch, `main`, can publish. At setup time the branch had no protection rules, so a direct push to `main` can also trigger a release. Review the checks before merging.
+
+| Job | What happens | What stops the release |
+| --- | --- | --- |
+| Backend tests | Run `npm ci --prefix backend` and `npm test --prefix backend` on Node 24. | Installation or any test fails. |
+| Frontend checks | In `frontend/`, run `npm ci`, `npm run lint`, `npm run build`, `npx playwright install --with-deps chromium` and `npm run test:e2e`. | Any step fails. On a browser test failure, look for `failed-browser-tests` under Artifacts. Only test names and source locations are retained for seven days. |
+| Build and scan images | After both jobs pass, build both Linux AMD64 images. Pass an empty `VITE_API_BASE_URL` for same-origin API requests. Scan the saved image archives with Trivy. | A build or scan fails, or any High or Critical finding has an available fix. Review the remaining findings in the scan log on each release. |
+| Publish and verify GHCR images | Only on `main`, download the scanned archives, push them, pull each by digest and compare the image IDs. | Either image fails verification. Treat only a complete pair from a successful run as a release. |
+
+The [Git ignore rules](../.gitignore) allow workflows. The first three jobs use read-only repository access. Each test job caches npm downloads using its own lockfile. The tests use fixtures and require no application credentials. [Actions are pinned to commit SHAs](https://docs.github.com/en/actions/reference/security/secure-use). Only the [publishing job](https://docs.github.com/en/actions/tutorials/publish-packages/publish-docker-images) gets `packages: write` and signs in with its temporary `GITHUB_TOKEN`.
+
+**Failure rehearsal.** The [deliberate test failure](https://github.com/sham-jadhav03/ReSearch-AI/actions/runs/51636209392) left 13 backend tests passing and one failing. The frontend passed. GitHub skipped both the image and publishing jobs. The temporary test was removed on the same branch. A successful pull request should show three passing jobs and a skipped publishing job.
+
+**First scan review.** The fixable findings led to an Axios lockfile update in both applications, removal of npm from the API runtime after installation, and Alpine updates in the web runtime. Both containers still run as unprivileged users. The Debian API image also reported [CVE-2023-45853](https://security-tracker.debian.org/tracker/CVE-2023-45853). Debian explains that Bookworm's zlib package does not build the affected MiniZip code. No MiniZip package was installed in the inspected API image. The workflow keeps this finding visible.
 
 ### 2B. Produce a release
 
-- [ ] Allow [image publishing](https://docs.github.com/en/actions/tutorials/publish-packages/publish-docker-images) only after checks pass on an authorized release ref. Grant `contents: read` and `packages: write` only as needed by the publishing job. Authenticate with that job's `GITHUB_TOKEN`.
-- [ ] Publish the checked builds as `ghcr.io/owner/research-api:sha-COMMIT` and `ghcr.io/owner/research-web:sha-COMMIT`. Replace `owner` with the lowercase namespace and `COMMIT` with the full Git commit. Keep the empty frontend build argument.
-- [ ] Record both registry digests together. A tag names a version and can move. A digest identifies exact image content. Keep both the new and previous image pairs available. Test each with `docker pull IMAGE_REFERENCE` on your workstation, substituting the full digest reference from Phase 3B. Use the intended [GHCR read permissions](https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-container-registry).
+1. Merge a passing pull request into `main`. Open the **push** run for its exact commit. Check that all four jobs pass. The workflow publishes `ghcr.io/sham-jadhav03/research-api:sha-COMMIT` and `ghcr.io/sham-jadhav03/research-web:sha-COMMIT` with the full commit SHA. It leaves the VM untouched.
+2. Download `release-COMMIT` from that run's **Artifacts** and extract `candidate.env`. The run summary also lists both references. A tag can move. The `@sha256:…` digest identifies the actual content. Save a copy of each pair outside Actions before the 90-day artifact retention period ends. Before updating a working deployment, save its pair as `previous.env`. The first release has no previous pair.
+3. For private packages, [sign in to GHCR](https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-container-registry) using a classic personal access token with `read:packages`. Run `docker login ghcr.io -u YOUR_GITHUB_USERNAME` and enter the token at the password prompt. Keep credentials out of the release file.
+4. In PowerShell, run these checks from the folder containing the downloaded file. Compare the two entries with the run summary before pulling them.
+
+```powershell
+$pair = Get-Content -Raw .\candidate.env | ConvertFrom-StringData
+foreach ($service in 'api', 'web') {
+    $image = $pair["${service}_IMAGE"]
+    if ($image -cnotmatch "^ghcr\.io/sham-jadhav03/research-${service}@sha256:[a-f0-9]{64}$") {
+        throw "Check the $service digest in candidate.env"
+    }
+    docker pull $image
+    if ($LASTEXITCODE -ne 0) { throw "Pull failed for $service" }
+}
+```
 
 **Pass when** the failure case blocks publishing, one approved commit produces two pullable images, and you can identify the exact pair to deploy. Defer deployment automation until the manual release succeeds.
 
